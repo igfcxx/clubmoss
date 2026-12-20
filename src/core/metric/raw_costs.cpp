@@ -83,7 +83,7 @@ auto raw_seq_cost(
 auto compute_raw_costs(
     const Problem& problem,
     const Layout& layout,
-    const Language language
+    Language language
 ) -> std::expected<RawCosts, CoreError> {
     if (auto rejection = detail::layout_rejection(problem.config().layout(), layout); rejection.has_value()) {
         return std::unexpected(std::move(*rejection));

@@ -93,6 +93,22 @@ auto make_all_fixed_config() -> ConfigDraft {
     return config;
 }
 
+auto make_large_single_zone_config() -> ConfigDraft {
+    ConfigDraft config = valid_config_draft();
+    config.layout.fixed_keys.clear();
+    config.layout.zones.clear();
+    ZoneDraft zone;
+    const Layout qwerty = Layout::qwerty();
+    for (uz pos = 0; pos < KEY_COUNT; ++pos) {
+        zone.positions.push_back(static_cast<std::int64_t>(pos));
+        zone.values.push_back(key_string(qwerty.val_at(KeyPos::from_index(pos))));
+    }
+    config.layout.zones.push_back(std::move(zone));
+    config.metric.pain_levels = {};
+    config.metric.pain_levels[28][29] = 4;
+    return config;
+}
+
 auto make_rearrangement_features() -> BilingualFeatures {
     BilingualFeatures features = valid_features();
     features.chinese.char_counts = CharTableDraft{
@@ -188,12 +204,11 @@ TEST_SUITE("calibration") {
             CHECK(std::isfinite(calibration.slots[index].range.min));
             CHECK(std::isfinite(calibration.slots[index].range.max));
             CHECK_LE(calibration.slots[index].range.min, calibration.slots[index].range.max);
-            if (calibration.slots[index].range.min == calibration.slots[index].range.max) {
-                CHECK_EQ(calibration.slots[index].range.basis, RangeBasis::Constant);
-            } else if (expected_slot->metric == MetricId::KeyCost) {
-                CHECK_EQ(calibration.slots[index].range.basis, RangeBasis::Analytic);
+            const MetricRange& range = calibration.slots[index].range;
+            if (expected_slot->metric == MetricId::KeyCost) {
+                CHECK_EQ(range.basis, range.min == range.max ? RangeBasis::Constant : RangeBasis::Analytic);
             } else {
-                CHECK_EQ(calibration.slots[index].range.basis, RangeBasis::Searched);
+                CHECK_EQ(range.basis, range.min == range.max ? RangeBasis::Constant : RangeBasis::Searched);
             }
         }
 
@@ -261,8 +276,14 @@ TEST_SUITE("calibration") {
                 CHECK_EQ(slot.range.max, doctest::Approx(maximum));
                 if (metric == MetricId::KeyCost) {
                     CHECK_EQ(slot.evaluations_used, 0uz);
+                    CHECK_EQ(slot.range.basis, slot.range.min == slot.range.max
+                                                   ? RangeBasis::Constant
+                                                   : RangeBasis::Analytic);
                 } else {
                     CHECK_EQ(slot.evaluations_used, 12uz);
+                    CHECK_EQ(slot.range.basis, slot.range.min == slot.range.max
+                                                   ? RangeBasis::Constant
+                                                   : RangeBasis::Searched);
                 }
                 total_evaluations += slot.evaluations_used;
             }
@@ -322,19 +343,13 @@ TEST_SUITE("calibration") {
             CHECK(std::isfinite(slot.range.min));
             CHECK(std::isfinite(slot.range.max));
             CHECK_LE(slot.range.min, slot.range.max);
-            if (slot.range.min == slot.range.max) {
-                CHECK_EQ(slot.range.basis, RangeBasis::Constant);
-            } else if (slot.slot.metric == MetricId::KeyCost) {
-                CHECK_EQ(slot.range.basis, RangeBasis::Analytic);
-            } else {
-                CHECK_EQ(slot.range.basis, RangeBasis::Searched);
-            }
             if (slot.slot.metric == MetricId::KeyCost) {
                 CHECK_EQ(slot.evaluations_used, 0uz);
                 CHECK_EQ(slot.range.basis, RangeBasis::Analytic);
                 CHECK_GT(slot.range.max, slot.range.min);
             } else {
                 CHECK_EQ(slot.evaluations_used, CALIBRATION_EVALUATION_BUDGET);
+                CHECK_EQ(slot.range.basis, RangeBasis::Searched);
             }
             total_evaluations += slot.evaluations_used;
         }
@@ -342,10 +357,39 @@ TEST_SUITE("calibration") {
         CHECK_EQ(first->evaluations_used, 4uz * CALIBRATION_EVALUATION_BUDGET);
         for (const Language language : {Language::Chinese, Language::English}) {
             const CalibrationSlot& seq = first->at({language, MetricId::SeqCost});
-            CHECK_EQ(seq.range.basis, RangeBasis::Constant);
+            CHECK_EQ(seq.range.basis, RangeBasis::Searched);
             CHECK_EQ(seq.range.min, doctest::Approx(0.0));
             CHECK_EQ(seq.range.max, doctest::Approx(0.0));
         }
+    }
+
+    TEST_CASE("a sampled point range on a large layout space is not reported as proven constant") {
+        const auto problem = build_problem(valid_features(), make_large_single_zone_config());
+        REQUIRE(problem.has_value());
+        const auto calibration_result = calibrate(*problem);
+        REQUIRE(calibration_result.has_value());
+        const Calibration& calibration = *calibration_result;
+
+        const CalibrationSlot& chinese_seq = calibration.at({Language::Chinese, MetricId::SeqCost});
+        CHECK_EQ(chinese_seq.evaluations_used, CALIBRATION_EVALUATION_BUDGET);
+        CHECK_EQ(chinese_seq.range.basis, RangeBasis::Searched);
+        CHECK_EQ(chinese_seq.range.min, doctest::Approx(0.0));
+        CHECK_EQ(chinese_seq.range.max, doctest::Approx(0.0));
+
+        const Layout qwerty = Layout::qwerty();
+        std::array<KeyVal, KEY_COUNT> values = qwerty.values();
+        const KeyPos n_pos = qwerty.pos_of(KeyVal::from_raw('N'));
+        const KeyPos i_pos = qwerty.pos_of(KeyVal::from_raw('I'));
+        std::swap(values[n_pos.index()], values[28]);
+        std::swap(values[i_pos.index()], values[29]);
+        const auto witness = Layout::from_values(values);
+        REQUIRE(witness.has_value());
+        REQUIRE(problem->config().layout().accepts(*witness));
+
+        const auto costs = compute_raw_costs(*problem, *witness, Language::Chinese);
+        REQUIRE(costs.has_value());
+        CHECK_EQ(costs->seq_cost, doctest::Approx(8.0 / 3.0));
+        CHECK_GT(costs->seq_cost, chinese_seq.range.max);
     }
 
     TEST_CASE("calibration identity ignores scoring controls but follows domain inputs") {
