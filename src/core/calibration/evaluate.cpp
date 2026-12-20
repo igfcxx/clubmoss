@@ -52,7 +52,7 @@ auto validate_calibration(const Calibration& calibration) -> std::optional<CoreE
         }
         switch (range.basis) {
             case RangeBasis::Analytic:
-                // Ticket 02: an analytic constant slot is proven constancy and uses `Constant`.
+                // Analytic constancy is proven and carried as `Constant`; a zero span here is malformed.
                 if (range.min == range.max) {
                     return calibration_error(CoreErrorCode::CalibrationRangeInvalid, expected);
                 }
@@ -105,10 +105,10 @@ auto normalize_value(const MetricRange& range, const fp raw, const MetricSlot sl
     }
 
     const fp unclamped = (raw - range.min) / (range.max - range.min);
-    if (unclamped < 0.0) {
+    if (raw < range.min) {
         return NormalizedValue{.unclamped = unclamped, .normalized = 0.0, .clamp_count = 1};
     }
-    if (unclamped > 1.0) {
+    if (raw > range.max) {
         return NormalizedValue{.unclamped = unclamped, .normalized = 1.0, .clamp_count = 1};
     }
     return NormalizedValue{.unclamped = unclamped, .normalized = unclamped, .clamp_count = 0};
