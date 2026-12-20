@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-#include "core/calibration.hpp"
+#include "core/types.hpp"
 
 namespace clubmoss {
 
@@ -172,10 +172,6 @@ auto sha256(const std::string_view text) -> Digest256 {
     Sha256 hasher;
     hasher.update(text);
     return hasher.finish();
-}
-
-auto CalibrationDomainId::to_hex() const -> std::string {
-    return value.to_hex();
 }
 
 } // namespace clubmoss
