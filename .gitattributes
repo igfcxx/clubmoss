@@ -1,1 +1,3 @@
 * text=auto eol=lf
+benchmarks/m0/results/*/reports/*.toml -whitespace
+benchmarks/m0/results/*/probe-reports/*.toml -whitespace
