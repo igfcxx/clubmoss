@@ -100,6 +100,11 @@ struct ProgressSnapshot {
 
 /// Optional runtime inputs. An empty function means that facility is unavailable.
 ///
+/// Stop reasons are ranked: `Cancelled` > `TimeLimitExceeded` > `BudgetExhausted` >
+/// `SearchSpaceExhausted` > `EpochStagnation`/`RestartStagnation`. Once a reason is accepted, a
+/// later checkpoint or natural verdict may replace it only with a strictly higher-ranked reason;
+/// equal or lower-ranked verdicts never downgrade it.
+///
 /// Control checkpoints poll `cancel_requested` first (when present); a true predicate returns
 /// `Cancelled` without reading the clock. Otherwise, when `params.time_limit_ms` is configured,
 /// they read `monotonic_clock_ms` and return `TimeLimitExceeded` when
@@ -111,11 +116,14 @@ struct ProgressSnapshot {
 ///
 /// Checkpoints run once at start before the first evaluation, immediately before each
 /// initial-population and funded-child evaluation, after an initial-population loop not cut short
-/// by a control stop, after a child batch not abandoned by a control stop (including budget-short
-/// batches), and before final result assembly. A mid-loop control stop skips the remaining work
-/// and proceeds to the final checkpoint. A restart is entered at the boundary checkpoint that
-/// ends the preceding run. The final checkpoint's control verdict replaces any earlier stop
-/// reason; when it reports nothing, that earlier reason stands.
+/// by a control stop, after a child batch that was not abandoned mid-way by a control or
+/// space-exhaustion stop (including budget-short batches), and before final result assembly. A
+/// batch abandoned mid-way skips the rest of its work and proceeds to final assembly. A complete
+/// batch whose final child exhausts the space is still merged and counted before its boundary
+/// checkpoint. A restart is entered at the boundary checkpoint that ends the preceding run. At
+/// the final checkpoint only a strictly higher-ranked control verdict can replace the accepted
+/// reason; for example, `BudgetExhausted` cannot downgrade an accepted `Cancelled` or
+/// `TimeLimitExceeded`.
 struct RunHooks {
     std::function<fp()> monotonic_clock_ms{};
     std::function<bool()> cancel_requested{};
@@ -150,24 +158,29 @@ struct RunHooks {
 /// is not strictly below its value at that run's start; otherwise it is `EpochStagnation`. Zero
 /// `max_epochs` and zero `max_restarts` therefore still terminate.
 ///
-/// The archive is unbounded and unique by complete layout content. `SearchSpaceExhausted` is
-/// reported at the after-initial-population and after-epoch checkpoints, after control and budget
-/// checks, when the legal layout count (the product of per-zone factorials; one for no zones) is
-/// known in uint64 and equals the archive's unique count. If the budget is spent at the same
-/// checkpoint, `BudgetExhausted` wins; it also wins over an engine stop at the same completed
-/// epoch. Only feasible archived layouts enter `feasible_top_k`, ordered by the report ranking
-/// comparator and capped at `top_k`. Zero feasible candidates, timeout and cancellation are
-/// successful outcomes carrying the archive, top-k and summary through the stop point.
+/// The archive is unbounded and unique by complete layout content. Space exhaustion is checked
+/// immediately after every initial-population and child evaluation, before any next evaluation.
+/// When the legal layout count (the product of per-zone factorials; one for no zones) is known in
+/// uint64 and equals the archive's unique count, search stops without evaluating another draft. If
+/// that same evaluation also spent the budget, `BudgetExhausted` wins; if budget remains,
+/// `SearchSpaceExhausted` is accepted. A batch cut short this way is incomplete: its evaluated
+/// children stay archived, but it is not merged and does not increment `epochs`, stagnate or
+/// restart. If the final child of a complete batch exhausts the space, the batch is merged and
+/// counted before stopping. Budget exhaustion without exhaustion of the known space is resolved at
+/// the checkpoints; a budget-short batch is not counted as a completed epoch. Only feasible
+/// archived layouts enter `feasible_top_k`, ordered by the report ranking comparator and capped at
+/// `top_k`. Zero feasible candidates, timeout and cancellation are successful outcomes carrying the
+/// archive, top-k and summary through the stop point.
 ///
 /// Progress snapshots use `RunPhase::Search`, `completed = evaluations_used`,
 /// `budget_total = evaluation_budget`, the current archive `best_loss`, and cumulative `epochs`
 /// and `restarts`. `reserved` is the funded child count of the active epoch batch once claimed
 /// and zero outside a batch. Snapshots are emitted exactly: at start before the start checkpoint;
 /// after each run's initial-population loop (possibly truncated); before each child batch with
-/// `reserved = funded`; once after each child batch (completed epoch, budget-short batch, or
-/// control-abandoned batch; a completed epoch is already counted); immediately after each restart
-/// increments `restarts`; and at final stop after the summary is final. Observer calls never feed
-/// back into RNG, evaluation, stop, archive or top-k decisions.
+/// `reserved = funded`; once after each child batch (completed epoch, budget-short batch, or a
+/// batch abandoned by a control or space-exhaustion stop; a completed epoch is already counted);
+/// immediately after each restart increments `restarts`; and at final stop after the summary is
+/// final. Observer calls never feed back into RNG, evaluation, stop, archive or top-k decisions.
 [[nodiscard]] auto search(
     const Problem& problem,
     const Calibration& calibration,

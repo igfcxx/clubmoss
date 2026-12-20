@@ -130,6 +130,18 @@ struct ScriptedCancel {
     }
 };
 
+struct OneShotCancel {
+    uz trigger_call{};
+    uz calls{};
+
+    auto hook() -> std::function<bool()> {
+        return [this]() -> bool {
+            ++calls;
+            return calls == trigger_call;
+        };
+    }
+};
+
 struct ProgressLog {
     std::vector<ProgressSnapshot> snapshots;
 
@@ -255,6 +267,53 @@ TEST_SUITE("search-controls") {
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.archive.size(), 1uz);
             check_outcome_accounting(zero_zone, zero_calibration, params, outcome);
+        }
+    }
+
+    TEST_CASE("space exhaustion stops before another evaluation while budget remains") {
+        const Problem problem = problem_for(evaluation_features(), varied_config(3, 1000, 1000, 0));
+        const Calibration calibration = evaluation_calibration(problem);
+
+        for (const uz budget : {60uz, 61uz, 62uz, 63uz, 64uz, 65uz}) {
+            CAPTURE(budget);
+            const SearchParams params = make_search_params(budget, 3, 2);
+            const SearchOutcome outcome = require_search(problem, calibration, params);
+
+            CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(outcome.summary.evaluations_used, 59uz);
+            CHECK_EQ(outcome.summary.epochs, 18uz);
+            CHECK_EQ(outcome.summary.restarts, 0uz);
+            REQUIRE_EQ(outcome.archive.size(), 24uz);
+            CHECK_EQ(outcome.summary.archive_stats.inserted_count, 24uz);
+            check_outcome_accounting(problem, calibration, params, outcome);
+        }
+
+        {
+            ProgressLog progress;
+            RunHooks hooks;
+            hooks.progress = progress.hook();
+            const SearchParams params = make_search_params(60, 3, 2);
+            const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
+
+            REQUIRE(progress.snapshots.size() >= 2);
+            const ProgressSnapshot& last = progress.snapshots.back();
+            CHECK_EQ(last.completed, 59uz);
+            CHECK_EQ(last.reserved, 0uz);
+            CHECK_EQ(last.epochs, 18uz);
+            CHECK_EQ(last.budget_total, 60uz);
+            CHECK(progress.snapshots[progress.snapshots.size() - 2] == last);
+            check_outcome_accounting(problem, calibration, params, outcome);
+        }
+
+        {
+            const SearchParams params = make_search_params(59, 3, 2);
+            const SearchOutcome outcome = require_search(problem, calibration, params);
+
+            CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(outcome.summary.evaluations_used, 59uz);
+            CHECK_EQ(outcome.summary.epochs, 18uz);
+            REQUIRE_EQ(outcome.archive.size(), 24uz);
+            check_outcome_accounting(problem, calibration, params, outcome);
         }
     }
 
@@ -639,6 +698,24 @@ TEST_SUITE("search-controls") {
             CHECK_EQ(cancel.calls, 5uz);
             check_outcome_accounting(problem, calibration, params, outcome);
         }
+    }
+
+    TEST_CASE("a later budget verdict never downgrades an accepted cancellation") {
+        const Problem problem = problem_for(evaluation_features(), two_layout_config());
+        const Calibration calibration = evaluation_calibration(problem);
+        const SearchParams params = make_search_params(2, 3);
+        OneShotCancel cancel{.trigger_call = 4};
+        RunHooks hooks;
+        hooks.cancel_requested = cancel.hook();
+        const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
+
+        CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+        CHECK_EQ(outcome.summary.evaluations_used, 2uz);
+        CHECK_EQ(outcome.summary.epochs, 0uz);
+        CHECK_EQ(outcome.summary.restarts, 0uz);
+        CHECK_EQ(cancel.calls, 5uz);
+        CHECK_EQ(outcome.archive.size(), 2uz);
+        check_outcome_accounting(problem, calibration, params, outcome);
     }
 
     TEST_CASE("cancellation at a child checkpoint returns the archive through the prior evaluations") {

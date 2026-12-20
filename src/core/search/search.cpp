@@ -195,6 +195,23 @@ auto search_internal_error() -> CoreError {
     };
 }
 
+constexpr auto stop_priority(const StopReason reason) noexcept -> std::uint8_t {
+    switch (reason) {
+        case StopReason::Cancelled:
+            return 5;
+        case StopReason::TimeLimitExceeded:
+            return 4;
+        case StopReason::BudgetExhausted:
+            return 3;
+        case StopReason::SearchSpaceExhausted:
+            return 2;
+        case StopReason::EpochStagnation:
+        case StopReason::RestartStagnation:
+            return 1;
+    }
+    return 0;
+}
+
 } // anonymous namespace
 
 auto search(
@@ -260,8 +277,8 @@ auto search(
         });
     };
 
-    // Precedence at every checkpoint: external cancellation, the injected deadline, then the hard
-    // evaluation budget. Natural stop reasons are resolved only after these controls.
+    // Candidate precedence at a checkpoint: external cancellation, the injected deadline, then the
+    // hard evaluation budget. An accepted stop is merged by `accept_stop` and never downgraded.
     const auto check_controls = [&]() -> std::optional<StopReason> {
         if (hooks.cancel_requested and hooks.cancel_requested()) {
             return StopReason::Cancelled;
@@ -325,9 +342,25 @@ auto search(
     std::optional<fp> run_start_best;
     std::vector<EvaluatedCandidate> parents;
 
+    const auto accept_stop = [&](const StopReason reason) -> void {
+        if (not stop_reason.has_value() or stop_priority(reason) > stop_priority(*stop_reason)) {
+            stop_reason = reason;
+        }
+    };
+
+    const auto post_evaluation_stop = [&]() -> std::optional<StopReason> {
+        if (not space_is_exhausted()) {
+            return std::nullopt;
+        }
+        if (summary.evaluations_used >= budget) {
+            return StopReason::BudgetExhausted;
+        }
+        return StopReason::SearchSpaceExhausted;
+    };
+
     emit_progress(0);
     if (const auto stopped = check_controls(); stopped.has_value()) {
-        stop_reason = stopped;
+        accept_stop(*stopped);
     }
 
     while (not stop_reason.has_value()) {
@@ -335,10 +368,12 @@ auto search(
         parents.clear();
         const std::vector<Layout> drafts = initial_layouts(plan, population_size, rng);
         parents.reserve(std::min(drafts.size(), budget));
+        bool left_initial_on_control = false;
         for (const Layout& draft : drafts) {
             const auto stopped = check_controls();
             if (stopped.has_value()) {
-                stop_reason = stopped;
+                accept_stop(*stopped);
+                left_initial_on_control = true;
                 break;
             }
             auto candidate = evaluate_layout(draft);
@@ -347,15 +382,21 @@ auto search(
             }
             insert_archive(*candidate);
             parents.push_back(std::move(*candidate));
+            if (const auto exhausted = post_evaluation_stop(); exhausted.has_value()) {
+                accept_stop(*exhausted);
+                break;
+            }
         }
         emit_progress(0);
-        if (stop_reason.has_value()) {
+        if (left_initial_on_control) {
             break;
         }
 
         const auto after_initial = check_controls();
         if (after_initial.has_value()) {
-            stop_reason = after_initial;
+            accept_stop(*after_initial);
+        }
+        if (stop_reason.has_value()) {
             break;
         }
 
@@ -370,7 +411,7 @@ auto search(
             return std::unexpected(search_internal_error());
         }
         if (space_is_exhausted()) {
-            stop_reason = StopReason::SearchSpaceExhausted;
+            accept_stop(StopReason::SearchSpaceExhausted);
             break;
         }
 
@@ -389,9 +430,10 @@ auto search(
                 const bool final_run_improved = best_loss.has_value()
                                                 and (not run_start_best.has_value()
                                                      or *best_loss < *run_start_best);
-                stop_reason = summary.restarts > 0 and not final_run_improved
-                                  ? StopReason::RestartStagnation
-                                  : StopReason::EpochStagnation;
+                const StopReason final_reason = summary.restarts > 0 and not final_run_improved
+                                                    ? StopReason::RestartStagnation
+                                                    : StopReason::EpochStagnation;
+                accept_stop(final_reason);
                 return false;
             };
 
@@ -414,7 +456,7 @@ auto search(
             for (uz index = 0; index < funded; ++index) {
                 const auto stopped = check_controls();
                 if (stopped.has_value()) {
-                    stop_reason = stopped;
+                    accept_stop(*stopped);
                     break;
                 }
                 auto child = evaluate_layout(child_drafts[index]);
@@ -423,15 +465,19 @@ auto search(
                 }
                 insert_archive(*child);
                 children.push_back(std::move(*child));
+                if (const auto exhausted = post_evaluation_stop(); exhausted.has_value()) {
+                    accept_stop(*exhausted);
+                    break;
+                }
             }
-            if (stop_reason.has_value()) {
+            if (children.size() < wanted) {
                 emit_progress(0);
-                break;
-            }
-            if (funded < wanted) {
-                emit_progress(0);
-                const auto boundary = check_controls();
-                stop_reason = boundary.has_value() ? *boundary : StopReason::BudgetExhausted;
+                if (not stop_reason.has_value()) {
+                    const auto boundary = check_controls();
+                    accept_stop(
+                        boundary.has_value() ? *boundary : StopReason::BudgetExhausted
+                    );
+                }
                 break;
             }
 
@@ -475,11 +521,13 @@ auto search(
 
             const auto boundary = check_controls();
             if (boundary.has_value()) {
-                stop_reason = boundary;
+                accept_stop(*boundary);
+            }
+            if (stop_reason.has_value()) {
                 break;
             }
             if (space_is_exhausted()) {
-                stop_reason = StopReason::SearchSpaceExhausted;
+                accept_stop(StopReason::SearchSpaceExhausted);
                 break;
             }
             if (stagnant_epochs >= stagnation_limit or run_epochs >= max_epochs) {
@@ -493,7 +541,7 @@ auto search(
         return std::unexpected(search_internal_error());
     }
     if (const auto final_controls = check_controls(); final_controls.has_value()) {
-        stop_reason = final_controls;
+        accept_stop(*final_controls);
     }
     summary.stop_reason = *stop_reason;
 
