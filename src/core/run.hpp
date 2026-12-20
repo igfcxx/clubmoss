@@ -49,16 +49,20 @@ struct RunStats {
     auto operator==(const RunStats&) const -> bool = default;
 };
 
-namespace detail {
-
-struct RunResultAccess;
-
-} // namespace detail
-
-/// Complete successful run result. Validated config/calibration are exposed only through read-only
-/// accessors so callers cannot assemble or mutate a result that appears to have passed `run`.
+/// Complete successful run result. Construction requires already validated components; `run()`
+/// remains the full-flow validation boundary, and stored fields stay read-only through accessors.
 class RunResult {
 public:
+    explicit RunResult(
+        Config config,
+        SearchParams params,
+        Calibration calibration,
+        BaselineResult baseline,
+        std::vector<RankedCandidate> ranked_candidates,
+        SearchSummary search,
+        RunStats stats
+    ) noexcept;
+
     RunResult(const RunResult&) = default;
     RunResult(RunResult&&) noexcept = default;
     auto operator=(const RunResult&) -> RunResult& = default;
@@ -98,18 +102,6 @@ public:
     }
 
 private:
-    friend struct detail::RunResultAccess;
-
-    RunResult(
-        Config config,
-        SearchParams params,
-        Calibration calibration,
-        BaselineResult baseline,
-        std::vector<RankedCandidate> ranked_candidates,
-        SearchSummary search,
-        RunStats stats
-    ) noexcept;
-
     Config config_;
     SearchParams params_;
     Calibration calibration_;

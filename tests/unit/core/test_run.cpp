@@ -172,6 +172,28 @@ auto same_search_params(const SearchParams& left, const SearchParams& right) -> 
 
 TEST_SUITE("run") {
 
+    TEST_CASE("RunResult allows validated construction while keeping fields read-only") {
+        static_assert(not std::is_default_constructible_v<RunResult>);
+        CHECK(std::is_constructible_v<
+              RunResult,
+              Config,
+              SearchParams,
+              Calibration,
+              BaselineResult,
+              std::vector<RankedCandidate>,
+              SearchSummary,
+              RunStats>);
+        static_assert(std::is_same_v<decltype(std::declval<RunResult&>().config()), const Config&>);
+        static_assert(std::is_same_v<decltype(std::declval<RunResult&>().params()), const SearchParams&>);
+        static_assert(std::is_same_v<decltype(std::declval<RunResult&>().calibration()), const Calibration&>);
+        static_assert(std::is_same_v<decltype(std::declval<RunResult&>().baseline()), const BaselineResult&>);
+        static_assert(std::is_same_v<
+                      decltype(std::declval<RunResult&>().ranked_candidates()),
+                      const std::vector<RankedCandidate>&>);
+        static_assert(std::is_same_v<decltype(std::declval<RunResult&>().search()), const SearchSummary&>);
+        static_assert(std::is_same_v<decltype(std::declval<RunResult&>().stats()), const RunStats&>);
+    }
+
     TEST_CASE("run produces a complete result from raw bilingual inputs") {
         const RunRequest request = complete_run_request();
         auto result = run(request);

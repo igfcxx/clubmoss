@@ -94,32 +94,6 @@ auto same_params(const SearchParams& left, const SearchParams& right) -> bool {
 
 } // anonymous namespace
 
-namespace detail {
-
-struct RunResultAccess {
-    static auto make(
-        Config config,
-        SearchParams params,
-        Calibration calibration,
-        BaselineResult baseline,
-        std::vector<RankedCandidate> ranked_candidates,
-        SearchSummary search,
-        RunStats stats
-    ) noexcept -> RunResult {
-        return RunResult{
-            std::move(config),
-            params,
-            std::move(calibration),
-            std::move(baseline),
-            std::move(ranked_candidates),
-            search,
-            stats,
-        };
-    }
-};
-
-} // namespace detail
-
 RunResult::RunResult(
     Config config,
     SearchParams params,
@@ -206,7 +180,7 @@ auto run(
         .total_ms = elapsed_ms(run_start, finalization_end),
     };
 
-    return detail::RunResultAccess::make(
+    return RunResult{
         problem->config(),
         request.params,
         std::move(*calibration),
@@ -214,7 +188,7 @@ auto run(
         std::move(ranked_candidates),
         outcome->summary,
         stats
-    );
+    };
 }
 
 } // namespace clubmoss
