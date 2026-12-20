@@ -154,6 +154,78 @@ TEST_SUITE("layout") {
             CHECK_EQ(result.error().code, CoreErrorCode::IncompleteCoverage);
             CHECK_EQ(result.error().context.position, KeyPos::from_index(24));
         }
+
+        SUBCASE("an empty later zone outranks an earlier singleton") {
+            auto draft = qwerty_compatible_draft();
+            draft.zones[0] = letter_zone_draft({20}, {"Z"});
+            draft.zones[1] = letter_zone_draft({}, {});
+            const auto result = LayoutPlan::build(draft);
+            CHECK_EQ(error_category_of(result), CoreErrorCategory::InvalidConfig);
+            CHECK_EQ(result.error().code, CoreErrorCode::EmptyZone);
+            CHECK_EQ(result.error().context.zone_index, 1uz);
+            CHECK_EQ(result.error().context.field_path, "layout.mutable_zones[1].positions");
+        }
+
+        SUBCASE("a later singleton outranks an earlier length mismatch") {
+            auto draft = qwerty_compatible_draft();
+            draft.zones[0] = letter_zone_draft({20, 21, 22, 23}, {"X", "Z", "V"});
+            draft.zones[1] = letter_zone_draft({0}, {"A"});
+            const auto result = LayoutPlan::build(draft);
+            CHECK_EQ(error_category_of(result), CoreErrorCategory::InvalidConfig);
+            CHECK_EQ(result.error().code, CoreErrorCode::SingletonZone);
+            CHECK_EQ(result.error().context.zone_index, 1uz);
+            CHECK_EQ(result.error().context.field_path, "layout.mutable_zones[1].positions");
+        }
+
+        SUBCASE("a later length mismatch outranks an earlier duplicate position") {
+            auto draft = qwerty_compatible_draft();
+            draft.zones[0].positions = {20, 21, 21, 22};
+            draft.zones[1].values.pop_back();
+            const auto result = LayoutPlan::build(draft);
+            CHECK_EQ(error_category_of(result), CoreErrorCategory::InvalidConfig);
+            CHECK_EQ(result.error().code, CoreErrorCode::ZoneSetMismatch);
+            CHECK_EQ(result.error().context.zone_index, 1uz);
+            CHECK_EQ(result.error().context.field_path, "layout.mutable_zones[1].positions");
+        }
+
+        SUBCASE("a duplicate position outranks a duplicate value elsewhere") {
+            auto draft = qwerty_compatible_draft();
+            draft.fixed_keys[1].val = ".";
+            draft.zones[0].positions = {20, 21, 21, 22};
+            const auto result = LayoutPlan::build(draft);
+            CHECK_EQ(error_category_of(result), CoreErrorCategory::InvalidConfig);
+            CHECK_EQ(result.error().code, CoreErrorCode::DuplicateKeyPos);
+            CHECK_EQ(result.error().context.zone_index, 0uz);
+            CHECK_EQ(result.error().context.position, KeyPos::from_index(21));
+            CHECK_EQ(result.error().context.element_index, 2uz);
+            CHECK_EQ(result.error().context.field_path, "layout.mutable_zones[0].positions[2]");
+        }
+
+        SUBCASE("a duplicate position in a later zone outranks a duplicate value in an earlier zone") {
+            auto draft = qwerty_compatible_draft();
+            draft.zones[0].values = {"Z", "Z", "C", "V"};
+            draft.zones[1].positions[10] = draft.zones[1].positions[0];
+            const auto result = LayoutPlan::build(draft);
+            CHECK_EQ(error_category_of(result), CoreErrorCategory::InvalidConfig);
+            CHECK_EQ(result.error().code, CoreErrorCode::DuplicateKeyPos);
+            CHECK_EQ(result.error().context.zone_index, 1uz);
+            CHECK_EQ(result.error().context.position, KeyPos::from_index(9));
+            CHECK_EQ(result.error().context.element_index, 10uz);
+            CHECK_EQ(result.error().context.field_path, "layout.mutable_zones[1].positions[10]");
+        }
+
+        SUBCASE("a duplicate value outranks missing coverage") {
+            auto draft = qwerty_compatible_draft();
+            draft.zones[0].values = {"Z", "Z", "C", "V"};
+            draft.zones[1].positions.pop_back();
+            draft.zones[1].values.pop_back();
+            const auto result = LayoutPlan::build(draft);
+            CHECK_EQ(error_category_of(result), CoreErrorCategory::InvalidConfig);
+            CHECK_EQ(result.error().code, CoreErrorCode::DuplicateKeyVal);
+            CHECK_EQ(result.error().context.zone_index, 0uz);
+            CHECK_EQ(result.error().context.element_index, 1uz);
+            CHECK_EQ(result.error().context.field_path, "layout.mutable_zones[0].values[1]");
+        }
     }
 
     TEST_CASE("out-of-domain raw layout entries are rejected as config errors") {

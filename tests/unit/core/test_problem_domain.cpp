@@ -91,21 +91,28 @@ TEST_SUITE("problem") {
         const auto second = build_problem(valid_features(), valid_config_draft());
         REQUIRE(second.has_value());
 
-        CHECK(first->config.layout.accepts(Layout::qwerty()));
-        CHECK_EQ(first->corpus.chinese.language(), Language::Chinese);
-        CHECK_EQ(first->corpus.english.language(), Language::English);
-        CHECK_EQ(first->corpus.chinese.char_totals().retained_occurrences, 5uz);
-        CHECK_EQ(first->corpus.english.char_totals().retained_occurrences, 5uz);
-        CHECK_EQ(first->corpus.english.pair_totals().retained_occurrences, 4uz);
-        CHECK_EQ(first->config.engine.population_size, 16uz);
-        CHECK_EQ(first->calibration_domain_id, second->calibration_domain_id);
-        CHECK_EQ(first->calibration_domain_id.value, second->calibration_domain_id.value);
-        CHECK_EQ(first->calibration_domain_id.to_hex().size(), 64uz);
-        CHECK_FALSE(all_zero_hex(first->calibration_domain_id.to_hex()));
-        CHECK_EQ(first->calibration_domain_id.to_hex(), first->calibration_domain_id.value.to_hex());
+        CHECK(first->config().layout().accepts(Layout::qwerty()));
+        CHECK_EQ(first->corpus().chinese().language(), Language::Chinese);
+        CHECK_EQ(first->corpus().english().language(), Language::English);
+        CHECK_EQ(first->corpus().chinese().char_totals().retained_occurrences, 5uz);
+        CHECK_EQ(first->corpus().english().char_totals().retained_occurrences, 5uz);
+        CHECK_EQ(first->corpus().english().pair_totals().retained_occurrences, 4uz);
+        CHECK_EQ(first->config().engine().population_size(), 16uz);
+        CHECK_EQ(first->calibration_domain_id(), second->calibration_domain_id());
+        CHECK_EQ(first->calibration_domain_id().value, second->calibration_domain_id().value);
+        CHECK_EQ(first->calibration_domain_id().to_hex().size(), 64uz);
+        CHECK_FALSE(all_zero_hex(first->calibration_domain_id().to_hex()));
         CHECK_EQ(
-            first->calibration_domain_id,
-            compute_calibration_domain_id(first->config.layout, first->corpus, first->config.metric)
+            first->calibration_domain_id().to_hex(),
+            first->calibration_domain_id().value.to_hex()
+        );
+        CHECK_EQ(
+            first->calibration_domain_id(),
+            compute_calibration_domain_id(
+                first->config().layout(),
+                first->corpus(),
+                first->config().metric()
+            )
         );
         CHECK_EQ(CALIBRATION_POLICY.seed, CALIBRATION_SEED);
         CHECK_EQ(CALIBRATION_POLICY.algorithm_version, CALIBRATION_ALGORITHM_VERSION);
@@ -133,10 +140,10 @@ TEST_SUITE("problem") {
         };
         const auto changed_problem = build_problem(valid_features(), changed);
         REQUIRE(changed_problem.has_value());
-        CHECK_EQ(changed_problem->calibration_domain_id, base->calibration_domain_id);
+        CHECK_EQ(changed_problem->calibration_domain_id(), base->calibration_domain_id());
         CHECK_NE(
-            changed_problem->config.weights.at(Language::English, MetricId::KeyCost),
-            base->config.weights.at(Language::English, MetricId::KeyCost)
+            changed_problem->config().weights().at(Language::English, MetricId::KeyCost),
+            base->config().weights().at(Language::English, MetricId::KeyCost)
         );
 
         // Search parameters are not an input to problem identity at all.
@@ -147,8 +154,12 @@ TEST_SUITE("problem") {
         params.flaw_penalty = 42.0;
         params.time_limit_ms = 5;
         CHECK_EQ(
-            compute_calibration_domain_id(base->config.layout, base->corpus, base->config.metric),
-            base->calibration_domain_id
+            compute_calibration_domain_id(
+                base->config().layout(),
+                base->corpus(),
+                base->config().metric()
+            ),
+            base->calibration_domain_id()
         );
     }
 
@@ -174,8 +185,8 @@ TEST_SUITE("problem") {
             };
             const auto result = build_problem(valid_features(), other);
             REQUIRE(result.has_value());
-            CHECK(result->config.layout.accepts(Layout::qwerty()));
-            CHECK_NE(result->calibration_domain_id, base->calibration_domain_id);
+            CHECK(result->config().layout().accepts(Layout::qwerty()));
+            CHECK_NE(result->calibration_domain_id(), base->calibration_domain_id());
         }
 
         SUBCASE("a changed english character count") {
@@ -190,7 +201,7 @@ TEST_SUITE("problem") {
             features.english.char_counts.retained_occurrences = 6;
             const auto result = build_problem(features, valid_config_draft());
             REQUIRE(result.has_value());
-            CHECK_NE(result->calibration_domain_id, base->calibration_domain_id);
+            CHECK_NE(result->calibration_domain_id(), base->calibration_domain_id());
         }
 
         SUBCASE("a changed chinese pair count table") {
@@ -200,7 +211,7 @@ TEST_SUITE("problem") {
             features.chinese.pair_counts.retained_occurrences = 6;
             const auto result = build_problem(features, valid_config_draft());
             REQUIRE(result.has_value());
-            CHECK_NE(result->calibration_domain_id, base->calibration_domain_id);
+            CHECK_NE(result->calibration_domain_id(), base->calibration_domain_id());
         }
 
         SUBCASE("a changed metric parameter") {
@@ -208,19 +219,19 @@ TEST_SUITE("problem") {
             metric.metric.key_costs[0] += 0.5;
             const auto result = build_problem(valid_features(), metric);
             REQUIRE(result.has_value());
-            CHECK_NE(result->calibration_domain_id, base->calibration_domain_id);
+            CHECK_NE(result->calibration_domain_id(), base->calibration_domain_id());
 
             ConfigDraft pain = valid_config_draft();
             pain.metric.pain_levels[0][3] = 2;
             const auto pain_result = build_problem(valid_features(), pain);
             REQUIRE(pain_result.has_value());
-            CHECK_NE(pain_result->calibration_domain_id, base->calibration_domain_id);
+            CHECK_NE(pain_result->calibration_domain_id(), base->calibration_domain_id());
 
             ConfigDraft coordinate = valid_config_draft();
             coordinate.metric.coordinates[0][0] += 0.25;
             const auto coordinate_result = build_problem(valid_features(), coordinate);
             REQUIRE(coordinate_result.has_value());
-            CHECK_NE(coordinate_result->calibration_domain_id, base->calibration_domain_id);
+            CHECK_NE(coordinate_result->calibration_domain_id(), base->calibration_domain_id());
         }
 
         SUBCASE("negative zero is canonicalized to positive zero") {
@@ -234,17 +245,17 @@ TEST_SUITE("problem") {
             const auto negative_result = build_problem(valid_features(), negative);
             REQUIRE(positive_result.has_value());
             REQUIRE(negative_result.has_value());
-            CHECK_EQ(negative_result->calibration_domain_id, positive_result->calibration_domain_id);
+            CHECK_EQ(negative_result->calibration_domain_id(), positive_result->calibration_domain_id());
         }
     }
 
     TEST_CASE("calibration policy versions, seed and budget are bound into the identity") {
         const auto problem = build_problem(valid_features(), valid_config_draft());
         REQUIRE(problem.has_value());
-        const CalibrationDomainId base = problem->calibration_domain_id;
-        const auto& layout = problem->config.layout;
-        const auto& corpus = problem->corpus;
-        const auto& metric = problem->config.metric;
+        const CalibrationDomainId base = problem->calibration_domain_id();
+        const auto& layout = problem->config().layout();
+        const auto& corpus = problem->corpus();
+        const auto& metric = problem->config().metric();
         CHECK_EQ(compute_calibration_domain_id(layout, corpus, metric, CALIBRATION_POLICY), base);
 
         CalibrationPolicy changed = CALIBRATION_POLICY;
@@ -285,7 +296,7 @@ TEST_SUITE("problem") {
         draft.layout.fixed_keys[1].val = "A";
         replace_value(draft.layout.zones[1].values, "A", ";");
         CHECK(build_config(draft).has_value());
-        CHECK_FALSE(build_config(draft)->layout.accepts(Layout::qwerty()));
+        CHECK_FALSE(build_config(draft)->layout().accepts(Layout::qwerty()));
 
         const auto result = build_problem(valid_features(), draft);
         REQUIRE_FALSE(result.has_value());

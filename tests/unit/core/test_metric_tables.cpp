@@ -20,7 +20,7 @@ TEST_SUITE("metric-tables") {
     TEST_CASE("distances and base travel are derived from configured coordinates and fingers") {
         const auto config_result = build_config(valid_config_draft());
         REQUIRE(config_result.has_value());
-        const MetricTables tables(config_result->metric);
+        const MetricTables tables = MetricTables::from_metric(config_result->metric());
 
         CHECK_EQ(tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(0)), doctest::Approx(0.0));
         CHECK_EQ(tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(1)), doctest::Approx(1.0));
@@ -56,7 +56,7 @@ TEST_SUITE("metric-tables") {
         ConfigDraft draft = valid_config_draft();
         const auto config_result = build_config(draft);
         REQUIRE(config_result.has_value());
-        const MetricTables tables(config_result->metric);
+        const MetricTables tables = MetricTables::from_metric(config_result->metric());
 
         CHECK_EQ(tables.finger_at(KeyPos::from_index(0)), Finger::LeftPinky);
         CHECK_EQ(tables.finger_at(KeyPos::from_index(4)), Finger::LeftIndex);
@@ -82,7 +82,7 @@ TEST_SUITE("metric-tables") {
         draft.metric.fingers[4] = static_cast<std::int64_t>(Finger::LeftThumb);
         const auto reconfigured_result = build_config(draft);
         REQUIRE(reconfigured_result.has_value());
-        const MetricTables reconfigured(reconfigured_result->metric);
+        const MetricTables reconfigured = MetricTables::from_metric(reconfigured_result->metric());
         CHECK_EQ(reconfigured.finger_at(KeyPos::from_index(0)), Finger::RightThumb);
         CHECK_FALSE(reconfigured.is_left_hand(KeyPos::from_index(0)));
         CHECK_EQ(reconfigured.finger_at(KeyPos::from_index(4)), Finger::LeftThumb);
@@ -97,7 +97,7 @@ TEST_SUITE("metric-tables") {
         draft.metric.pain_levels[29][5] = 3;
         const auto config_result = build_config(draft);
         REQUIRE(config_result.has_value());
-        const MetricTables tables(config_result->metric);
+        const MetricTables tables = MetricTables::from_metric(config_result->metric());
 
         CHECK_EQ(tables.pain_level_between(KeyPos::from_index(0), KeyPos::from_index(3)), PainLevel::Extreme);
         CHECK_EQ(tables.pain_cost_between(KeyPos::from_index(0), KeyPos::from_index(3)), doctest::Approx(8.0));
@@ -118,7 +118,7 @@ TEST_SUITE("metric-tables") {
         remapped.metric.pain_costs = {10.0, 11.0, 12.0, 13.0, 14.0};
         const auto remapped_result = build_config(remapped);
         REQUIRE(remapped_result.has_value());
-        const MetricTables remapped_tables(remapped_result->metric);
+        const MetricTables remapped_tables = MetricTables::from_metric(remapped_result->metric());
         CHECK_EQ(
             remapped_tables.pain_cost_between(KeyPos::from_index(0), KeyPos::from_index(3)),
             doctest::Approx(14.0)
@@ -129,20 +129,20 @@ TEST_SUITE("metric-tables") {
     TEST_CASE("the problem carries the same derived tables as direct construction") {
         const auto problem_result = build_problem(valid_features(), valid_config_draft());
         REQUIRE(problem_result.has_value());
-        const MetricTables direct(problem_result->config.metric);
+        const MetricTables direct = MetricTables::from_metric(problem_result->config().metric());
 
         for (uz a = 0; a < KEY_COUNT; ++a) {
             const KeyPos first = KeyPos::from_index(a);
-            CHECK_EQ(problem_result->tables.base_travel(first), doctest::Approx(direct.base_travel(first)));
-            CHECK_EQ(problem_result->tables.finger_at(first), direct.finger_at(first));
-            CHECK_EQ(problem_result->tables.is_left_hand(first), direct.is_left_hand(first));
+            CHECK_EQ(problem_result->tables().base_travel(first), doctest::Approx(direct.base_travel(first)));
+            CHECK_EQ(problem_result->tables().finger_at(first), direct.finger_at(first));
+            CHECK_EQ(problem_result->tables().is_left_hand(first), direct.is_left_hand(first));
             for (uz b = 0; b < KEY_COUNT; ++b) {
                 const KeyPos second = KeyPos::from_index(b);
                 CHECK_EQ(
-                    problem_result->tables.distance_between(first, second),
+                    problem_result->tables().distance_between(first, second),
                     doctest::Approx(direct.distance_between(first, second))
                 );
-                CHECK_EQ(problem_result->tables.pain_level_between(first, second), PainLevel::No);
+                CHECK_EQ(problem_result->tables().pain_level_between(first, second), PainLevel::No);
             }
         }
     }

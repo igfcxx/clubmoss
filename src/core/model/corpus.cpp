@@ -180,7 +180,7 @@ auto make_totals(
     };
 }
 
-auto decode_gram_key(const std::string& raw, const bool allow_space) -> std::optional<KeyVal> {
+auto decode_gram_key(const std::string& raw) -> std::optional<KeyVal> {
     if (raw.size() != 1 or raw.front() == ' ') {
         return std::nullopt;
     }
@@ -470,7 +470,7 @@ auto CorpusProfile::build(const Language language, const ProfileDraft& draft)
             }
             std::array<KeyVal, 2> keys{};
             for (uz element_index = 0; element_index < 2; ++element_index) {
-                const auto symbol = decode_gram_key(raw.keys[element_index], false);
+                const auto symbol = decode_gram_key(raw.keys[element_index]);
                 if (not symbol.has_value()) {
                     return std::unexpected(feature_error(
                         CoreErrorCode::InvalidKeySymbol,
@@ -588,7 +588,7 @@ auto CorpusProfile::build(const Language language, const ProfileDraft& draft)
             }
             std::array<KeyVal, 3> keys{};
             for (uz element_index = 0; element_index < 3; ++element_index) {
-                const auto symbol = decode_gram_key(raw.keys[element_index], false);
+                const auto symbol = decode_gram_key(raw.keys[element_index]);
                 if (not symbol.has_value()) {
                     return std::unexpected(feature_error(
                         CoreErrorCode::InvalidKeySymbol,

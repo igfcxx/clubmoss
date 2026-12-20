@@ -119,26 +119,32 @@ auto encode_profile(CanonicalWriter& writer, const CorpusProfile& profile) -> vo
 }
 
 auto encode_metric(CanonicalWriter& writer, const MetricParameters& metric) -> void {
+    const auto& key_costs = metric.key_costs();
+    const auto& coordinates = metric.coordinates();
+    const auto& fingers = metric.fingers();
+    const auto& finger_bases = metric.finger_bases();
+    const auto& pain_levels = metric.pain_levels();
+    const auto& pain_costs = metric.pain_costs();
     writer.text("metric");
 
     writer.text("key_costs");
-    for (const fp value : metric.key_costs) {
+    for (const fp value : key_costs) {
         writer.number(value);
     }
 
     writer.text("coordinates");
-    for (const Coordinate& coordinate : metric.coordinates) {
+    for (const Coordinate& coordinate : coordinates) {
         writer.number(coordinate.x);
         writer.number(coordinate.y);
     }
 
     writer.text("fingers");
-    for (const Finger finger : metric.fingers) {
+    for (const Finger finger : fingers) {
         writer.u8(static_cast<std::uint8_t>(std::to_underlying(finger)));
     }
 
     writer.text("finger_bases");
-    for (const Coordinate& coordinate : metric.finger_bases) {
+    for (const Coordinate& coordinate : finger_bases) {
         writer.number(coordinate.x);
         writer.number(coordinate.y);
     }
@@ -146,12 +152,12 @@ auto encode_metric(CanonicalWriter& writer, const MetricParameters& metric) -> v
     writer.text("pain_levels");
     for (uz a = 0; a < KEY_COUNT; ++a) {
         for (uz b = 0; b < KEY_COUNT; ++b) {
-            writer.u8(static_cast<std::uint8_t>(std::to_underlying(metric.pain_levels[a][b])));
+            writer.u8(static_cast<std::uint8_t>(std::to_underlying(pain_levels[a][b])));
         }
     }
 
     writer.text("pain_costs");
-    for (const fp value : metric.pain_costs) {
+    for (const fp value : pain_costs) {
         writer.number(value);
     }
 }
@@ -177,14 +183,25 @@ auto compute_calibration_domain_id(
     writer.u32(1);
     encode_layout(writer, layout);
     writer.text("corpus");
-    encode_profile(writer, corpus.chinese);
-    encode_profile(writer, corpus.english);
+    encode_profile(writer, corpus.chinese());
+    encode_profile(writer, corpus.english());
     encode_metric(writer, metric);
     encode_policy(writer, policy);
     return CalibrationDomainId{.value = sha256(writer.data())};
 }
 
-auto build_problem(const BilingualFeatures& features, const ConfigDraft& config_draft)
+Problem::Problem(
+    Config config,
+    BilingualCorpus corpus,
+    MetricTables tables,
+    CalibrationDomainId calibration_domain_id
+) noexcept
+    : config_{std::move(config)},
+      corpus_{std::move(corpus)},
+      tables_{std::move(tables)},
+      calibration_domain_id_{calibration_domain_id} {}
+
+auto Problem::build(const BilingualFeatures& features, const ConfigDraft& config_draft)
     -> std::expected<Problem, CoreError> {
     auto chinese = CorpusProfile::build(Language::Chinese, features.chinese);
     if (not chinese.has_value()) {
@@ -200,7 +217,7 @@ auto build_problem(const BilingualFeatures& features, const ConfigDraft& config_
     }
 
     const Layout qwerty = Layout::qwerty();
-    if (const auto violation = config->layout.check(qwerty); violation.has_value()) {
+    if (const auto violation = config->layout().check(qwerty); violation.has_value()) {
         ErrorContext context{.field_path = "baseline.qwerty"};
         context.zone_index = violation->zone_index;
         context.position = violation->position;
@@ -212,23 +229,25 @@ auto build_problem(const BilingualFeatures& features, const ConfigDraft& config_
         });
     }
 
-    BilingualCorpus corpus{
-        .chinese = std::move(*chinese),
-        .english = std::move(*english),
-    };
-    MetricTables tables(config->metric);
+    BilingualCorpus corpus = BilingualCorpus::from_profiles(std::move(*chinese), std::move(*english));
+    MetricTables tables = MetricTables::from_metric(config->metric());
     CalibrationDomainId domain_id = compute_calibration_domain_id(
-        config->layout,
+        config->layout(),
         corpus,
-        config->metric,
+        config->metric(),
         CALIBRATION_POLICY
     );
     return Problem{
-        .config = std::move(*config),
-        .corpus = std::move(corpus),
-        .tables = std::move(tables),
-        .calibration_domain_id = domain_id,
+        std::move(*config),
+        std::move(corpus),
+        std::move(tables),
+        domain_id,
     };
+}
+
+auto build_problem(const BilingualFeatures& features, const ConfigDraft& config)
+    -> std::expected<Problem, CoreError> {
+    return Problem::build(features, config);
 }
 
 } // namespace clubmoss

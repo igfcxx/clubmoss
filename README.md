@@ -204,7 +204,11 @@ Validation rules for the five sections:
 - **Layout**: the fixed keys and mutable zones must form a complete partition of all 30 positions
   and all 30 key values, with each mutable zone containing at least two keys. Empty and singleton
   zones, positions/values length mismatch, invalid positions/values, duplicate positions/values,
-  incomplete coverage, and duplicate fixed keys are rejected. Fixed keys are normalized by
+  and incomplete coverage are rejected. Empty zones are reported across every zone first, then
+  singleton zones, then length mismatches; duplicate positions and then duplicate values are also
+  checked globally across fixed keys and zones before coverage. Invalid positions/values are
+  reported after the three shape rules and before duplicate checks. Within one rule, the first
+  error in fixed-key or zone input order is reported. Fixed keys are normalized by
   position, zones by minimum position, positions ascending, and values ASCII ascending. Inside a
   zone, only the set of values is significant, so any arrangement in a legal zone is accepted.
   QWERTY uses the same legality check; a legal configured space that rejects QWERTY fails as
@@ -248,6 +252,22 @@ derived `MetricTables`, and `CalibrationDomainId`. On failure it returns only a 
 `CoreError`; no partially valid object is exposed. Rebuilding from equal inputs yields equal values,
 and input entry order does not change canonical content.
 
+Validated values are immutable value types: their data is private and reachable only through
+`const` accessors. Construction is restricted to validated factories: `Layout::from_values`,
+`LayoutPlan::build`, `CorpusProfile::build`, `MetricParameters::build`, `VetoLimits::build`,
+`MetricWeights::build`, `EngineConfig::build`, `Config::build` (also exposed as `build_config`),
+`BilingualCorpus::from_profiles`, `MetricTables::from_metric`, and `Problem::build` (also exposed
+as `build_problem`). In particular, `Config`, its nested values, `BilingualCorpus`, `MetricTables`,
+and `Problem` cannot be aggregate-initialized, default-constructed, or mutated through public
+fields. Read them with accessors:
+
+```cpp
+const clubmoss::Problem& problem = *result;
+const auto& metric = problem.config().metric();
+const double first_key_cost = metric.key_costs()[0];
+const auto domain_hex = problem.calibration_domain_id().to_hex();
+```
+
 The calibration policy is defined in `src/core/calibration.hpp` and is provisional to this
 milestone's encoding version:
 
@@ -269,8 +289,9 @@ requires a version update.
 
 ## Tests and limits of this ticket
 
-Unit tests cover layout, feature, config, metric-table, search-parameter, problem construction,
-domain-ID sensitivity, and SHA-256 behavior. End-to-end tests invoke the built executable and
+Unit tests cover layout validation ordering, feature, config, metric-table, search-parameter,
+problem construction, validated-model immutability, domain-ID sensitivity, and SHA-256 behavior.
+End-to-end tests invoke the built executable and
 cover help/defaults, valid identity output, unreadable input, TOML syntax, field shape, search
 parameter errors, feature/config errors, baseline rejection, and the absence of report writes.
 

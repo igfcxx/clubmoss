@@ -6,6 +6,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/errors.hpp"
@@ -166,9 +167,36 @@ private:
     TableTotals trigram_totals_{};
 };
 
-struct BilingualCorpus {
-    CorpusProfile chinese;
-    CorpusProfile english;
+class BilingualCorpus {
+public:
+    BilingualCorpus(const BilingualCorpus&) = default;
+    BilingualCorpus(BilingualCorpus&&) noexcept = default;
+    auto operator=(const BilingualCorpus&) -> BilingualCorpus& = default;
+    auto operator=(BilingualCorpus&&) noexcept -> BilingualCorpus& = default;
+
+    /// Combines two independently validated profiles.
+    [[nodiscard]] static auto from_profiles(CorpusProfile chinese, CorpusProfile english) noexcept -> BilingualCorpus {
+        return BilingualCorpus{std::move(chinese), std::move(english)};
+    }
+
+    [[nodiscard]] auto chinese() const noexcept -> const CorpusProfile& {
+        return chinese_;
+    }
+
+    [[nodiscard]] auto english() const noexcept -> const CorpusProfile& {
+        return english_;
+    }
+
+    [[nodiscard]] auto profile(Language language) const noexcept -> const CorpusProfile& {
+        return language == Language::English ? english_ : chinese_;
+    }
+
+private:
+    BilingualCorpus(CorpusProfile chinese, CorpusProfile english) noexcept
+        : chinese_{std::move(chinese)}, english_{std::move(english)} {}
+
+    CorpusProfile chinese_;
+    CorpusProfile english_;
 };
 
 } // namespace clubmoss

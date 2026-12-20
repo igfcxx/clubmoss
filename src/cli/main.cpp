@@ -158,7 +158,7 @@ auto run(const ParsedArgs& args) -> int {
     std::cout << "validation: ok\n";
     std::cout << "config_sha256: " << config_digest.to_hex() << "\n";
     std::cout << "features_sha256: " << features_digest.to_hex() << "\n";
-    std::cout << "calibration_domain_id: " << problem->calibration_domain_id.to_hex() << "\n";
+    std::cout << "calibration_domain_id: " << problem->calibration_domain_id().to_hex() << "\n";
     return 0;
 }
 

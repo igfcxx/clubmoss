@@ -28,14 +28,16 @@ auto checked_non_negative(const fp value, const std::string_view path) -> std::o
     return std::nullopt;
 }
 
-auto build_metric(const MetricDraft& draft) -> std::expected<MetricParameters, CoreError> {
+} // anonymous namespace
+
+auto MetricParameters::build(const MetricDraft& draft) -> std::expected<MetricParameters, CoreError> {
     MetricParameters metric;
     for (uz i = 0; i < KEY_COUNT; ++i) {
         const std::string path = "metric.key_costs[" + std::to_string(i) + "]";
         if (const auto error = checked_non_negative(draft.key_costs[i], path); error.has_value()) {
             return std::unexpected(*error);
         }
-        metric.key_costs[i] = draft.key_costs[i];
+        metric.key_costs_[i] = draft.key_costs[i];
     }
     for (uz i = 0; i < KEY_COUNT; ++i) {
         for (uz axis = 0; axis < 2; ++axis) {
@@ -47,9 +49,9 @@ auto build_metric(const MetricDraft& draft) -> std::expected<MetricParameters, C
                 ));
             }
             if (axis == 0) {
-                metric.coordinates[i].x = value;
+                metric.coordinates_[i].x = value;
             } else {
-                metric.coordinates[i].y = value;
+                metric.coordinates_[i].y = value;
             }
         }
     }
@@ -61,7 +63,7 @@ auto build_metric(const MetricDraft& draft) -> std::expected<MetricParameters, C
                 "metric.fingers[" + std::to_string(i) + "]"
             ));
         }
-        metric.fingers[i] = static_cast<Finger>(static_cast<uz>(raw));
+        metric.fingers_[i] = static_cast<Finger>(static_cast<uz>(raw));
     }
     for (uz f = 0; f < FINGER_COUNT; ++f) {
         for (uz axis = 0; axis < 2; ++axis) {
@@ -73,9 +75,9 @@ auto build_metric(const MetricDraft& draft) -> std::expected<MetricParameters, C
                 ));
             }
             if (axis == 0) {
-                metric.finger_bases[f].x = value;
+                metric.finger_bases_[f].x = value;
             } else {
-                metric.finger_bases[f].y = value;
+                metric.finger_bases_[f].y = value;
             }
         }
     }
@@ -88,7 +90,7 @@ auto build_metric(const MetricDraft& draft) -> std::expected<MetricParameters, C
                     "metric.pain_levels[" + std::to_string(a) + "][" + std::to_string(b) + "]"
                 ));
             }
-            metric.pain_levels[a][b] = static_cast<PainLevel>(static_cast<uz>(raw));
+            metric.pain_levels_[a][b] = static_cast<PainLevel>(static_cast<uz>(raw));
         }
     }
     for (uz level = 0; level < PAIN_LEVEL_COUNT; ++level) {
@@ -96,26 +98,26 @@ auto build_metric(const MetricDraft& draft) -> std::expected<MetricParameters, C
         if (const auto error = checked_non_negative(draft.pain_costs[level], path); error.has_value()) {
             return std::unexpected(*error);
         }
-        metric.pain_costs[level] = draft.pain_costs[level];
+        metric.pain_costs_[level] = draft.pain_costs[level];
     }
     return metric;
 }
 
-auto build_limits(const VetoLimitsDraft& draft) -> std::expected<VetoLimits, CoreError> {
+auto VetoLimits::build(const VetoLimitsDraft& draft) -> std::expected<VetoLimits, CoreError> {
     VetoLimits limits;
     for (uz f = 0; f < FINGER_COUNT; ++f) {
         const std::string path = "limits.finger_use_limits[" + std::to_string(f) + "]";
         if (const auto error = checked_non_negative(draft.finger_use_limits[f], path); error.has_value()) {
             return std::unexpected(*error);
         }
-        limits.finger_use_limits[f] = draft.finger_use_limits[f];
+        limits.finger_use_limits_[f] = draft.finger_use_limits[f];
     }
     for (uz f = 0; f < FINGER_COUNT; ++f) {
         const std::string path = "limits.finger_mov_limits[" + std::to_string(f) + "]";
         if (const auto error = checked_non_negative(draft.finger_mov_limits[f], path); error.has_value()) {
             return std::unexpected(*error);
         }
-        limits.finger_mov_limits[f] = draft.finger_mov_limits[f];
+        limits.finger_mov_limits_[f] = draft.finger_mov_limits[f];
     }
     if (const auto error = checked_non_negative(
             draft.hand_use_imbalance_limit,
@@ -131,20 +133,20 @@ auto build_limits(const VetoLimitsDraft& draft) -> std::expected<VetoLimits, Cor
         error.has_value()) {
         return std::unexpected(*error);
     }
-    limits.hand_use_imbalance_limit = draft.hand_use_imbalance_limit;
-    limits.hand_mov_imbalance_limit = draft.hand_mov_imbalance_limit;
+    limits.hand_use_imbalance_limit_ = draft.hand_use_imbalance_limit;
+    limits.hand_mov_imbalance_limit_ = draft.hand_mov_imbalance_limit;
     if (draft.allowed_pain_level < 0 or draft.allowed_pain_level >= static_cast<std::int64_t>(PAIN_LEVEL_COUNT)) {
         return std::unexpected(config_error(CoreErrorCode::OutOfRange, "limits.allowed_pain_level"));
     }
-    limits.allowed_pain_level = static_cast<PainLevel>(static_cast<uz>(draft.allowed_pain_level));
+    limits.allowed_pain_level_ = static_cast<PainLevel>(static_cast<uz>(draft.allowed_pain_level));
     if (draft.top_k_ngrams < 1) {
         return std::unexpected(config_error(CoreErrorCode::OutOfRange, "limits.top_k_ngrams"));
     }
-    limits.top_k_ngrams = static_cast<uz>(draft.top_k_ngrams);
+    limits.top_k_ngrams_ = static_cast<uz>(draft.top_k_ngrams);
     return limits;
 }
 
-auto build_weights(const MetricWeightsDraft& draft) -> std::expected<MetricWeights, CoreError> {
+auto MetricWeights::build(const MetricWeightsDraft& draft) -> std::expected<MetricWeights, CoreError> {
     MetricWeights weights;
     constexpr std::array<std::string_view, LANGUAGE_COUNT> language_names{"chinese", "english"};
     constexpr std::array<std::string_view, METRIC_COUNT> metric_names{"key_cost", "dis_cost", "seq_cost"};
@@ -156,13 +158,13 @@ auto build_weights(const MetricWeightsDraft& draft) -> std::expected<MetricWeigh
             if (const auto error = checked_non_negative(value, path); error.has_value()) {
                 return std::unexpected(*error);
             }
-            weights.weights[language][metric] = value;
+            weights.weights_[language][metric] = value;
         }
     }
     return weights;
 }
 
-auto build_engine(const EngineConfigDraft& draft) -> std::expected<EngineConfig, CoreError> {
+auto EngineConfig::build(const EngineConfigDraft& draft) -> std::expected<EngineConfig, CoreError> {
     if (draft.population_size < 1) {
         return std::unexpected(config_error(CoreErrorCode::OutOfRange, "engine.population_size"));
     }
@@ -175,44 +177,59 @@ auto build_engine(const EngineConfigDraft& draft) -> std::expected<EngineConfig,
     if (draft.max_restarts < 0) {
         return std::unexpected(config_error(CoreErrorCode::OutOfRange, "engine.max_restarts"));
     }
-    return EngineConfig{
-        .population_size = static_cast<uz>(draft.population_size),
-        .max_epochs = static_cast<uz>(draft.max_epochs),
-        .epoch_stagnation_limit = static_cast<uz>(draft.epoch_stagnation_limit),
-        .max_restarts = static_cast<uz>(draft.max_restarts),
-    };
+    EngineConfig engine;
+    engine.population_size_ = static_cast<uz>(draft.population_size);
+    engine.max_epochs_ = static_cast<uz>(draft.max_epochs);
+    engine.epoch_stagnation_limit_ = static_cast<uz>(draft.epoch_stagnation_limit);
+    engine.max_restarts_ = static_cast<uz>(draft.max_restarts);
+    return engine;
 }
 
-} // anonymous namespace
+Config::Config(
+    LayoutPlan layout,
+    MetricParameters metric,
+    VetoLimits limits,
+    MetricWeights weights,
+    EngineConfig engine
+) noexcept
+    : layout_{std::move(layout)},
+      metric_{std::move(metric)},
+      limits_{std::move(limits)},
+      weights_{std::move(weights)},
+      engine_{std::move(engine)} {}
 
-auto build_config(const ConfigDraft& draft) -> std::expected<Config, CoreError> {
+auto Config::build(const ConfigDraft& draft) -> std::expected<Config, CoreError> {
     auto layout = LayoutPlan::build(draft.layout);
     if (not layout.has_value()) {
         return std::unexpected(layout.error());
     }
-    auto metric = build_metric(draft.metric);
+    auto metric = MetricParameters::build(draft.metric);
     if (not metric.has_value()) {
         return std::unexpected(std::move(metric.error()));
     }
-    auto limits = build_limits(draft.limits);
+    auto limits = VetoLimits::build(draft.limits);
     if (not limits.has_value()) {
         return std::unexpected(std::move(limits.error()));
     }
-    auto weights = build_weights(draft.weights);
+    auto weights = MetricWeights::build(draft.weights);
     if (not weights.has_value()) {
         return std::unexpected(std::move(weights.error()));
     }
-    auto engine = build_engine(draft.engine);
+    auto engine = EngineConfig::build(draft.engine);
     if (not engine.has_value()) {
         return std::unexpected(std::move(engine.error()));
     }
     return Config{
-        .layout = std::move(*layout),
-        .metric = std::move(*metric),
-        .limits = std::move(*limits),
-        .weights = std::move(*weights),
-        .engine = std::move(*engine),
+        std::move(*layout),
+        std::move(*metric),
+        std::move(*limits),
+        std::move(*weights),
+        std::move(*engine),
     };
+}
+
+auto build_config(const ConfigDraft& draft) -> std::expected<Config, CoreError> {
+    return Config::build(draft);
 }
 
 } // namespace clubmoss

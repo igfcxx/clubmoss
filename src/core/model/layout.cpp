@@ -90,7 +90,8 @@ auto Layout::raw_values() const noexcept -> std::array<char, KEY_COUNT> {
 }
 
 auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, CoreError> {
-    // Shape errors take precedence over domain and occupancy errors.
+    // Shape errors take precedence over domain and occupancy errors, and each shape rule is
+    // checked across every zone before the next rule begins.
     for (uz zone_index = 0; zone_index < draft.zones.size(); ++zone_index) {
         const ZoneDraft& zone = draft.zones[zone_index];
         if (zone.positions.empty()) {
@@ -100,6 +101,9 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
                 zone_index
             ));
         }
+    }
+    for (uz zone_index = 0; zone_index < draft.zones.size(); ++zone_index) {
+        const ZoneDraft& zone = draft.zones[zone_index];
         if (zone.positions.size() == 1) {
             return std::unexpected(make_layout_error(
                 CoreErrorCode::SingletonZone,
@@ -107,6 +111,9 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
                 zone_index
             ));
         }
+    }
+    for (uz zone_index = 0; zone_index < draft.zones.size(); ++zone_index) {
+        const ZoneDraft& zone = draft.zones[zone_index];
         if (zone.positions.size() != zone.values.size()) {
             return std::unexpected(make_layout_error(
                 CoreErrorCode::ZoneSetMismatch,
@@ -116,8 +123,6 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
         }
     }
 
-    std::array<bool, KEY_COUNT> used_positions{};
-    std::array<bool, 128> used_values{};
     std::vector<DecodedFixedKey> fixed_keys;
     fixed_keys.reserve(draft.fixed_keys.size());
     std::vector<DecodedZone> zones;
@@ -143,30 +148,6 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
                 entry_index
             ));
         }
-        if (used_positions[position->index()]) {
-            return std::unexpected(make_layout_error(
-                CoreErrorCode::DuplicateKeyPos,
-                fixed_element_field(entry_index, "pos"),
-                std::nullopt,
-                entry_index,
-                std::nullopt,
-                position
-            ));
-        }
-        const uz value_index = key_value_ascii_index(*value);
-        if (used_values[value_index]) {
-            return std::unexpected(make_layout_error(
-                CoreErrorCode::DuplicateKeyVal,
-                fixed_element_field(entry_index, "val"),
-                std::nullopt,
-                entry_index,
-                std::nullopt,
-                std::nullopt,
-                value
-            ));
-        }
-        used_positions[position->index()] = true;
-        used_values[value_index] = true;
         fixed_keys.push_back(DecodedFixedKey{.key = Key{.pos = *position, .val = *value}});
     }
 
@@ -187,17 +168,6 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
                     element_index
                 ));
             }
-            if (used_positions[position->index()]) {
-                return std::unexpected(make_layout_error(
-                    CoreErrorCode::DuplicateKeyPos,
-                    zone_element_field(zone_index, "positions", element_index),
-                    zone_index,
-                    std::nullopt,
-                    element_index,
-                    position
-                ));
-            }
-            used_positions[position->index()] = true;
             zone.positions.push_back(*position);
         }
 
@@ -213,7 +183,68 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
                     element_index
                 ));
             }
-            const uz value_index = key_value_ascii_index(*value);
+            zone.values.push_back(*value);
+        }
+
+        zones.push_back(DecodedZone{.zone = std::move(zone), .min_position = 0});
+    }
+
+    std::array<bool, KEY_COUNT> used_positions{};
+    std::array<bool, 128> used_values{};
+
+    // Duplicate positions take precedence over duplicate values across fixed keys and zones.
+    for (uz entry_index = 0; entry_index < fixed_keys.size(); ++entry_index) {
+        const KeyPos position = fixed_keys[entry_index].key.pos;
+        if (used_positions[position.index()]) {
+            return std::unexpected(make_layout_error(
+                CoreErrorCode::DuplicateKeyPos,
+                fixed_element_field(entry_index, "pos"),
+                std::nullopt,
+                entry_index,
+                std::nullopt,
+                position
+            ));
+        }
+        used_positions[position.index()] = true;
+    }
+    for (uz zone_index = 0; zone_index < zones.size(); ++zone_index) {
+        const std::vector<KeyPos>& positions = zones[zone_index].zone.positions;
+        for (uz element_index = 0; element_index < positions.size(); ++element_index) {
+            if (used_positions[positions[element_index].index()]) {
+                return std::unexpected(make_layout_error(
+                    CoreErrorCode::DuplicateKeyPos,
+                    zone_element_field(zone_index, "positions", element_index),
+                    zone_index,
+                    std::nullopt,
+                    element_index,
+                    positions[element_index]
+                ));
+            }
+            used_positions[positions[element_index].index()] = true;
+        }
+    }
+
+    for (uz entry_index = 0; entry_index < fixed_keys.size(); ++entry_index) {
+        const KeyVal value = fixed_keys[entry_index].key.val;
+        const uz value_index = key_value_ascii_index(value);
+        if (used_values[value_index]) {
+            return std::unexpected(make_layout_error(
+                CoreErrorCode::DuplicateKeyVal,
+                fixed_element_field(entry_index, "val"),
+                std::nullopt,
+                entry_index,
+                std::nullopt,
+                std::nullopt,
+                value
+            ));
+        }
+        used_values[value_index] = true;
+    }
+    for (uz zone_index = 0; zone_index < zones.size(); ++zone_index) {
+        const std::vector<KeyVal>& values = zones[zone_index].zone.values;
+        for (uz element_index = 0; element_index < values.size(); ++element_index) {
+            const KeyVal value = values[element_index];
+            const uz value_index = key_value_ascii_index(value);
             if (used_values[value_index]) {
                 return std::unexpected(make_layout_error(
                     CoreErrorCode::DuplicateKeyVal,
@@ -226,13 +257,7 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
                 ));
             }
             used_values[value_index] = true;
-            zone.values.push_back(*value);
         }
-
-        std::ranges::sort(zone.positions);
-        std::ranges::sort(zone.values);
-        const uz min_position = zone.positions.front().index();
-        zones.push_back(DecodedZone{.zone = std::move(zone), .min_position = min_position});
     }
 
     // Coverage is checked by position first, then by value in ASCII order.
@@ -262,6 +287,11 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
         }
     }
 
+    for (DecodedZone& decoded : zones) {
+        std::ranges::sort(decoded.zone.positions);
+        std::ranges::sort(decoded.zone.values);
+        decoded.min_position = decoded.zone.positions.front().index();
+    }
     std::ranges::sort(fixed_keys, [](const DecodedFixedKey& left, const DecodedFixedKey& right) {
         return left.key.pos < right.key.pos;
     });

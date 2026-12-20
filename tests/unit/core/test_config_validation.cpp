@@ -29,38 +29,38 @@ TEST_SUITE("config") {
         const auto result = build_config(draft);
         REQUIRE(result.has_value());
         const Config& config = *result;
-        CHECK(config.layout.accepts(Layout::qwerty()));
-        CHECK_EQ(config.layout.fixed_keys().size(), 4uz);
-        CHECK_EQ(config.layout.zones().size(), 2uz);
+        CHECK(config.layout().accepts(Layout::qwerty()));
+        CHECK_EQ(config.layout().fixed_keys().size(), 4uz);
+        CHECK_EQ(config.layout().zones().size(), 2uz);
 
-        CHECK_EQ(config.metric.key_costs[0], doctest::Approx(9.0));
-        CHECK_EQ(config.metric.key_costs[11], doctest::Approx(0.0));
-        CHECK_EQ(config.metric.coordinates[10].x, doctest::Approx(0.25));
-        CHECK_EQ(config.metric.coordinates[29].y, doctest::Approx(2.0));
-        CHECK_EQ(config.metric.fingers[4], Finger::LeftIndex);
-        CHECK_EQ(config.metric.fingers[5], Finger::RightIndex);
-        CHECK_EQ(config.metric.fingers[25], Finger::RightIndex);
-        CHECK_EQ(config.metric.finger_bases[9].x, doctest::Approx(9.0));
-        CHECK_EQ(config.metric.pain_levels[0][3], PainLevel::Extreme);
-        CHECK_EQ(config.metric.pain_levels[3][0], PainLevel::No);
-        CHECK_EQ(config.metric.pain_costs[4], doctest::Approx(8.0));
-        CHECK_EQ(config.metric.pain_costs[0], doctest::Approx(0.0));
+        CHECK_EQ(config.metric().key_costs()[0], doctest::Approx(9.0));
+        CHECK_EQ(config.metric().key_costs()[11], doctest::Approx(0.0));
+        CHECK_EQ(config.metric().coordinates()[10].x, doctest::Approx(0.25));
+        CHECK_EQ(config.metric().coordinates()[29].y, doctest::Approx(2.0));
+        CHECK_EQ(config.metric().fingers()[4], Finger::LeftIndex);
+        CHECK_EQ(config.metric().fingers()[5], Finger::RightIndex);
+        CHECK_EQ(config.metric().fingers()[25], Finger::RightIndex);
+        CHECK_EQ(config.metric().finger_bases()[9].x, doctest::Approx(9.0));
+        CHECK_EQ(config.metric().pain_levels()[0][3], PainLevel::Extreme);
+        CHECK_EQ(config.metric().pain_levels()[3][0], PainLevel::No);
+        CHECK_EQ(config.metric().pain_costs()[4], doctest::Approx(8.0));
+        CHECK_EQ(config.metric().pain_costs()[0], doctest::Approx(0.0));
 
-        CHECK_EQ(config.limits.finger_use_limits[4], doctest::Approx(100.0));
-        CHECK_EQ(config.limits.finger_mov_limits[0], doctest::Approx(0.12));
-        CHECK_EQ(config.limits.hand_use_imbalance_limit, doctest::Approx(0.025));
-        CHECK_EQ(config.limits.hand_mov_imbalance_limit, doctest::Approx(0.05));
-        CHECK_EQ(config.limits.allowed_pain_level, PainLevel::Severe);
-        CHECK_EQ(config.limits.top_k_ngrams, 10uz);
+        CHECK_EQ(config.limits().finger_use_limits()[4], doctest::Approx(100.0));
+        CHECK_EQ(config.limits().finger_mov_limits()[0], doctest::Approx(0.12));
+        CHECK_EQ(config.limits().hand_use_imbalance_limit(), doctest::Approx(0.025));
+        CHECK_EQ(config.limits().hand_mov_imbalance_limit(), doctest::Approx(0.05));
+        CHECK_EQ(config.limits().allowed_pain_level(), PainLevel::Severe);
+        CHECK_EQ(config.limits().top_k_ngrams(), 10uz);
 
-        CHECK_EQ(config.weights.at(Language::Chinese, MetricId::KeyCost), doctest::Approx(0.0));
-        CHECK_EQ(config.weights.at(Language::Chinese, MetricId::DisCost), doctest::Approx(2.5));
-        CHECK_EQ(config.weights.at(Language::English, MetricId::SeqCost), doctest::Approx(3.0));
+        CHECK_EQ(config.weights().at(Language::Chinese, MetricId::KeyCost), doctest::Approx(0.0));
+        CHECK_EQ(config.weights().at(Language::Chinese, MetricId::DisCost), doctest::Approx(2.5));
+        CHECK_EQ(config.weights().at(Language::English, MetricId::SeqCost), doctest::Approx(3.0));
 
-        CHECK_EQ(config.engine.population_size, 16uz);
-        CHECK_EQ(config.engine.max_epochs, 5uz);
-        CHECK_EQ(config.engine.epoch_stagnation_limit, 2uz);
-        CHECK_EQ(config.engine.max_restarts, 0uz);
+        CHECK_EQ(config.engine().population_size(), 16uz);
+        CHECK_EQ(config.engine().max_epochs(), 5uz);
+        CHECK_EQ(config.engine().epoch_stagnation_limit(), 2uz);
+        CHECK_EQ(config.engine().max_restarts(), 0uz);
     }
 
     TEST_CASE("zero weights are legal and are not normalized per language") {
@@ -68,9 +68,9 @@ TEST_SUITE("config") {
         draft.weights.weights = {{{0.0, 0.0, 0.0}, {2.0, 0.0, 7.5}}};
         const auto result = build_config(draft);
         REQUIRE(result.has_value());
-        CHECK_EQ(result->weights.at(Language::Chinese, MetricId::KeyCost), doctest::Approx(0.0));
-        CHECK_EQ(result->weights.at(Language::English, MetricId::KeyCost), doctest::Approx(2.0));
-        CHECK_EQ(result->weights.at(Language::English, MetricId::SeqCost), doctest::Approx(7.5));
+        CHECK_EQ(result->weights().at(Language::Chinese, MetricId::KeyCost), doctest::Approx(0.0));
+        CHECK_EQ(result->weights().at(Language::English, MetricId::KeyCost), doctest::Approx(2.0));
+        CHECK_EQ(result->weights().at(Language::English, MetricId::SeqCost), doctest::Approx(7.5));
 
         ConfigDraft zero = valid_config_draft();
         zero.weights.weights = {};
@@ -85,14 +85,14 @@ TEST_SUITE("config") {
         unpadded.limits.top_k_ngrams = 1;
         const auto unpadded_result = build_config(unpadded);
         REQUIRE(unpadded_result.has_value());
-        CHECK_EQ(unpadded_result->limits.allowed_pain_level, PainLevel::No);
-        CHECK_EQ(unpadded_result->limits.top_k_ngrams, 1uz);
+        CHECK_EQ(unpadded_result->limits().allowed_pain_level(), PainLevel::No);
+        CHECK_EQ(unpadded_result->limits().top_k_ngrams(), 1uz);
 
         ConfigDraft maximum_pain = valid_config_draft();
         maximum_pain.limits.allowed_pain_level = 4;
         const auto maximum_pain_result = build_config(maximum_pain);
         REQUIRE(maximum_pain_result.has_value());
-        CHECK_EQ(maximum_pain_result->limits.allowed_pain_level, PainLevel::Extreme);
+        CHECK_EQ(maximum_pain_result->limits().allowed_pain_level(), PainLevel::Extreme);
     }
 
     TEST_CASE("layout validation failures propagate with the configuration category") {
@@ -269,10 +269,10 @@ TEST_SUITE("config") {
             };
             const auto result = build_config(draft);
             REQUIRE(result.has_value());
-            CHECK_EQ(result->engine.population_size, 1uz);
-            CHECK_EQ(result->engine.max_epochs, 0uz);
-            CHECK_EQ(result->engine.epoch_stagnation_limit, 1uz);
-            CHECK_EQ(result->engine.max_restarts, 0uz);
+        CHECK_EQ(result->engine().population_size(), 1uz);
+        CHECK_EQ(result->engine().max_epochs(), 0uz);
+        CHECK_EQ(result->engine().epoch_stagnation_limit(), 1uz);
+        CHECK_EQ(result->engine().max_restarts(), 0uz);
         }
 
         SUBCASE("zero population, negative epochs, zero stagnation and negative restarts") {
