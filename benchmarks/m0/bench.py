@@ -2087,7 +2087,7 @@ def build_summary(
         "defaults; an accepted combination must be re-baselined and benefits are not assumed additive.",
         "",
     ]
-    summary_md = "\n".join(lines) + "\n"
+    summary_md = "\n".join(lines).rstrip("\n") + "\n"
     return summary_data, summary_md
 
 
