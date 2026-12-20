@@ -63,3 +63,5 @@ target("e2e_tests_cli")
     add_defines("DOCTEST_CONFIG_USE_STD_HEADERS")
     set_group("tests/e2e")
     set_rundir("$(projectdir)")
+
+includes("benchmarks/m0")
