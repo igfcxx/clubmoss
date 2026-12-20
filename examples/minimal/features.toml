@@ -1,0 +1,129 @@
+format_version = 1
+
+[chinese.char_counts]
+total_occurrences = 5
+retained_occurrences = 5
+entries = [
+    { key = ",", count = 0 },
+    { key = ".", count = 0 },
+    { key = "/", count = 0 },
+    { key = ";", count = 0 },
+    { key = "A", count = 1 },
+    { key = "B", count = 0 },
+    { key = "C", count = 0 },
+    { key = "D", count = 0 },
+    { key = "E", count = 0 },
+    { key = "F", count = 0 },
+    { key = "G", count = 0 },
+    { key = "H", count = 1 },
+    { key = "I", count = 1 },
+    { key = "J", count = 0 },
+    { key = "K", count = 0 },
+    { key = "L", count = 0 },
+    { key = "M", count = 0 },
+    { key = "N", count = 1 },
+    { key = "O", count = 1 },
+    { key = "P", count = 0 },
+    { key = "Q", count = 0 },
+    { key = "R", count = 0 },
+    { key = "S", count = 0 },
+    { key = "T", count = 0 },
+    { key = "U", count = 0 },
+    { key = "V", count = 0 },
+    { key = "W", count = 0 },
+    { key = "X", count = 0 },
+    { key = "Y", count = 0 },
+    { key = "Z", count = 0 },
+]
+
+[chinese.pair_counts]
+total_occurrences = 5
+retained_occurrences = 5
+entries = [
+    { keys = ["N", "I"], count = 1 },
+    { keys = ["I", " "], count = 1 },
+    { keys = [" ", "H"], count = 1 },
+    { keys = ["H", "A"], count = 1 },
+    { keys = ["A", "O"], count = 1 },
+]
+
+[chinese.bigram_counts]
+total_occurrences = 3
+retained_occurrences = 3
+entries = [
+    { keys = ["N", "I"], count = 1 },
+    { keys = ["H", "A"], count = 1 },
+    { keys = ["A", "O"], count = 1 },
+]
+
+[chinese.trigram_counts]
+total_occurrences = 1
+retained_occurrences = 1
+entries = [
+    { keys = ["H", "A", "O"], count = 1 },
+]
+
+[english.char_counts]
+total_occurrences = 5
+retained_occurrences = 5
+entries = [
+    { key = ",", count = 0 },
+    { key = ".", count = 0 },
+    { key = "/", count = 0 },
+    { key = ";", count = 0 },
+    { key = "A", count = 0 },
+    { key = "B", count = 0 },
+    { key = "C", count = 0 },
+    { key = "D", count = 0 },
+    { key = "E", count = 1 },
+    { key = "F", count = 0 },
+    { key = "G", count = 0 },
+    { key = "H", count = 1 },
+    { key = "I", count = 0 },
+    { key = "J", count = 0 },
+    { key = "K", count = 0 },
+    { key = "L", count = 2 },
+    { key = "M", count = 0 },
+    { key = "N", count = 0 },
+    { key = "O", count = 1 },
+    { key = "P", count = 0 },
+    { key = "Q", count = 0 },
+    { key = "R", count = 0 },
+    { key = "S", count = 0 },
+    { key = "T", count = 0 },
+    { key = "U", count = 0 },
+    { key = "V", count = 0 },
+    { key = "W", count = 0 },
+    { key = "X", count = 0 },
+    { key = "Y", count = 0 },
+    { key = "Z", count = 0 },
+]
+
+[english.pair_counts]
+total_occurrences = 4
+retained_occurrences = 4
+entries = [
+    { keys = ["H", "E"], count = 1 },
+    { keys = ["E", "L"], count = 1 },
+    { keys = ["L", "L"], count = 1 },
+    { keys = ["L", "O"], count = 1 },
+]
+
+[english.bigram_counts]
+total_occurrences = 4
+retained_occurrences = 4
+entries = [
+    { keys = ["H", "E"], count = 1 },
+    { keys = ["E", "L"], count = 1 },
+    { keys = ["L", "L"], count = 1 },
+    { keys = ["L", "O"], count = 1 },
+]
+
+[english.trigram_counts]
+total_occurrences = 3
+retained_occurrences = 3
+entries = [
+    { keys = ["H", "E", "L"], count = 1 },
+    { keys = ["E", "L", "L"], count = 1 },
+    { keys = ["L", "L", "O"], count = 1 },
+]
