@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "cli/args/args.hpp"
 #include "cli/io/decoders.hpp"
 #include "core/digest.hpp"
 #include "core/run.hpp"
@@ -26,6 +27,10 @@ constexpr auto CONFIG_EXAMPLE = L"examples/minimal/config.toml";
 constexpr auto FEATURES_EXAMPLE = L"examples/minimal/features.toml";
 constexpr std::string_view CONFIG_SHA256 = "ea24ed7261c0b01c8eea90836bcd054d87d059cbac10ab6d9bf8e03e6f6c4abe";
 constexpr std::string_view FEATURES_SHA256 = "d729119409fc7d4a8c4122b3553d930265345b7bef88d85ac731006a0f941a8a";
+constexpr auto REAL_CONFIG_EXAMPLE = L"examples/real-bilingual/config.toml";
+constexpr auto REAL_FEATURES_EXAMPLE = L"examples/real-bilingual/features.toml";
+constexpr std::string_view REAL_CONFIG_SHA256 = "b08cc640e71fc59912d30533c10651661a7246c6e52f0f019c30e1953775bb5f";
+constexpr std::string_view REAL_FEATURES_SHA256 = "a7be8e942c08410ac6457ffdac4236793fcc26b1d7bf090c07b33c284b2ebd41";
 constexpr std::int64_t CALIBRATION_SEED_VALUE = 4849344642024428371;
 
 struct ReportOutput {
@@ -512,6 +517,10 @@ auto basis_token(const RangeBasis basis) -> std::string_view {
     return {};
 }
 
+auto option_source_token(const cli::OptionSource source) -> std::string_view {
+    return source == cli::OptionSource::Default ? "default" : "command-line";
+}
+
 auto language_token(const Language language) -> std::string_view {
     return language == Language::Chinese ? "chinese" : "english";
 }
@@ -659,7 +668,8 @@ auto expect_report_matches_run_result(
     const TomlTable& root,
     const RunResult& expected,
     const std::filesystem::path& config_path,
-    const std::filesystem::path& features_path
+    const std::filesystem::path& features_path,
+    const cli::SearchOptionSources& sources = {}
 ) -> void {
     const TomlTable& inputs = sub_table(root, "inputs");
     CHECK_EQ(get_string(inputs, "config_path"), config_path.string());
@@ -668,17 +678,23 @@ auto expect_report_matches_run_result(
     CHECK_EQ(get_string(inputs, "features_sha256"), sha256(read_text_file(features_path)).to_hex());
 
     const TomlTable& search = sub_table(root, "search");
-    CHECK_EQ(get_int(search, "seed"), static_cast<std::int64_t>(expected.params().seed));
-    CHECK_EQ(get_string(search, "seed_source"), "default");
+    CHECK_EQ(get_string(search, "seed"), std::to_string(expected.params().seed));
+    CHECK_EQ(get_string(search, "seed_source"), std::string{option_source_token(sources.seed)});
     CHECK_EQ(get_int(search, "evaluation_budget"), static_cast<std::int64_t>(expected.params().evaluation_budget));
-    CHECK_EQ(get_string(search, "evaluation_budget_source"), "default");
+    CHECK_EQ(
+        get_string(search, "evaluation_budget_source"),
+        std::string{option_source_token(sources.evaluation_budget)}
+    );
     CHECK_EQ(get_int(search, "top_k"), static_cast<std::int64_t>(expected.params().top_k));
-    CHECK_EQ(get_string(search, "top_k_source"), "default");
+    CHECK_EQ(get_string(search, "top_k_source"), std::string{option_source_token(sources.top_k)});
     CHECK_EQ(get_real(search, "flaw_penalty"), expected.params().flaw_penalty);
-    CHECK_EQ(get_string(search, "flaw_penalty_source"), "default");
+    CHECK_EQ(get_string(search, "flaw_penalty_source"), std::string{option_source_token(sources.flaw_penalty)});
     CHECK_FALSE(expected.params().time_limit_ms.has_value());
     CHECK_EQ(get_int(search, "time_limit_ms"), 0);
-    CHECK_EQ(get_string(search, "time_limit_ms_source"), "default");
+    CHECK_EQ(
+        get_string(search, "time_limit_ms_source"),
+        std::string{option_source_token(sources.time_limit_ms)}
+    );
 
     const SearchSummary& summary = expected.search();
     const TomlTable& summary_table = sub_table(root, "summary");
@@ -895,7 +911,7 @@ TEST_CASE("the minimal bilingual example writes a complete versioned report in s
     CHECK_EQ(get_string(inputs, "features_sha256"), FEATURES_SHA256);
 
     const TomlTable& search = sub_table(report.root, "search");
-    CHECK_EQ(get_int(search, "seed"), 0);
+    CHECK_EQ(get_string(search, "seed"), "0");
     CHECK_EQ(get_string(search, "seed_source"), "default");
     CHECK_EQ(get_int(search, "evaluation_budget"), 4800);
     CHECK_EQ(get_string(search, "evaluation_budget_source"), "default");
@@ -1014,6 +1030,93 @@ TEST_CASE("a relaxed configuration makes qwerty feasible and rankable beside its
     }
 }
 
+TEST_CASE("the derived real bilingual fixture yields a feasible baseline and ranked candidates") {
+    TempDirectory temp;
+    const auto report_path = temp.path() / L"real-report.toml";
+    const ReportOutput report = run_success(
+        arguments(
+            REAL_CONFIG_EXAMPLE,
+            REAL_FEATURES_EXAMPLE,
+            report_path,
+            {L"--budget", L"64", L"--top-k", L"3"}
+        ),
+        report_path
+    );
+
+    const TomlTable& inputs = sub_table(report.root, "inputs");
+    CHECK_EQ(get_string(inputs, "config_path"), "examples/real-bilingual/config.toml");
+    CHECK_EQ(get_string(inputs, "features_path"), "examples/real-bilingual/features.toml");
+    CHECK_EQ(get_string(inputs, "config_sha256"), REAL_CONFIG_SHA256);
+    CHECK_EQ(get_string(inputs, "features_sha256"), REAL_FEATURES_SHA256);
+
+    const TomlTable& search = sub_table(report.root, "search");
+    CHECK_EQ(get_string(search, "seed"), "0");
+    CHECK_EQ(get_string(search, "seed_source"), "default");
+    CHECK_EQ(get_int(search, "evaluation_budget"), 64);
+    CHECK_EQ(get_string(search, "evaluation_budget_source"), "command-line");
+    CHECK_EQ(get_int(search, "top_k"), 3);
+    CHECK_EQ(get_string(search, "top_k_source"), "command-line");
+
+    const TomlTable& summary = sub_table(report.root, "summary");
+    CHECK_EQ(get_string(summary, "stop_reason"), "budget_exhausted");
+    CHECK_EQ(get_int(summary, "requested_k"), 3);
+    CHECK_EQ(get_int(summary, "feasible_count"), 3);
+    CHECK_EQ(get_int(summary, "epochs"), 3);
+    CHECK_EQ(get_int(summary, "restarts"), 0);
+    CHECK_EQ(get_int(summary, "archive_inserted_count"), 64);
+    CHECK_EQ(get_int(summary, "archive_duplicate_count"), 0);
+    CHECK_EQ(get_real(summary, "best_loss"), doctest::Approx(1.0667810464269514).epsilon(1e-15));
+    const TomlTable& evaluations = sub_table(report.root, "evaluations");
+    CHECK_EQ(get_int(evaluations, "calibration"), 4096);
+    CHECK_EQ(get_int(evaluations, "search"), 64);
+
+    const auto& candidates = as_array(member(report.root, "candidates"), "candidates");
+    REQUIRE_EQ(candidates.size(), 3U);
+    check_summary_and_counts(report, 64, 3, candidates.size());
+    check_calibration_section(report.root);
+    check_stable_section_order(report.text, candidates.size());
+
+    const TomlTable& baseline = sub_table(report.root, "baseline");
+    check_layout_is_qwerty(baseline);
+    check_evaluation_block(baseline, report.root);
+    CHECK(get_bool(baseline, "feasible"));
+    CHECK_EQ(get_int(baseline, "violation_count"), 0);
+    CHECK_EQ(get_int(baseline, "rank"), 4);
+    CHECK_EQ(get_real(baseline, "total_score"), doctest::Approx(1.9346751435345602).epsilon(1e-15));
+    const std::vector<double> chinese_raw = get_reals(sub_table(baseline, "chinese"), "raw_costs");
+    REQUIRE_EQ(chinese_raw.size(), 3U);
+    CHECK_EQ(chinese_raw[0], doctest::Approx(4.240681142800627).epsilon(1e-15));
+    CHECK_EQ(chinese_raw[1], doctest::Approx(1.6841312255969432).epsilon(1e-15));
+    const std::vector<double> english_raw = get_reals(sub_table(baseline, "english"), "raw_costs");
+    REQUIRE_EQ(english_raw.size(), 3U);
+    CHECK_EQ(english_raw[0], doctest::Approx(3.988907992731669).epsilon(1e-15));
+    CHECK_EQ(english_raw[1], doctest::Approx(1.4854388239182854).epsilon(1e-15));
+
+    const std::array<double, 3> expected_scores{
+        1.0667810464269514,
+        1.3385833440533963,
+        1.4040436493151802,
+    };
+    for (std::size_t index = 0; index < candidates.size(); ++index) {
+        const TomlTable& candidate = as_table(candidates[index], "candidate");
+        check_evaluation_block(candidate, report.root);
+        CHECK(get_bool(candidate, "feasible"));
+        CHECK_EQ(get_int(candidate, "violation_count"), 0);
+        CHECK_EQ(get_int(candidate, "rank"), static_cast<std::int64_t>(index + 1));
+        CHECK_EQ(get_real(candidate, "total_score"), doctest::Approx(expected_scores[index]).epsilon(1e-15));
+    }
+
+    RunRequest request = request_for(REAL_CONFIG_EXAMPLE, REAL_FEATURES_EXAMPLE);
+    request.params.evaluation_budget = 64;
+    request.params.top_k = 3;
+    auto expected = clubmoss::run(request);
+    REQUIRE(expected.has_value());
+    cli::SearchOptionSources sources;
+    sources.evaluation_budget = cli::OptionSource::CommandLine;
+    sources.top_k = cli::OptionSource::CommandLine;
+    expect_report_matches_run_result(report.root, *expected, REAL_CONFIG_EXAMPLE, REAL_FEATURES_EXAMPLE, sources);
+}
+
 TEST_CASE("zero feasible candidates still succeed and report the requested count and stop reason") {
     TempDirectory temp;
     const auto config_path = make_config_variant(
@@ -1110,7 +1213,7 @@ TEST_CASE("command line search options override defaults and record each source"
     );
 
     const TomlTable& search = sub_table(report.root, "search");
-    CHECK_EQ(get_int(search, "seed"), 42);
+    CHECK_EQ(get_string(search, "seed"), "42");
     CHECK_EQ(get_string(search, "seed_source"), "command-line");
     CHECK_EQ(get_int(search, "evaluation_budget"), 17);
     CHECK_EQ(get_string(search, "evaluation_budget_source"), "command-line");
@@ -1141,7 +1244,7 @@ TEST_CASE("partial overrides keep default sources for untouched options") {
     const TomlTable& search = sub_table(report.root, "search");
     CHECK_EQ(get_int(search, "evaluation_budget"), 9);
     CHECK_EQ(get_string(search, "evaluation_budget_source"), "command-line");
-    CHECK_EQ(get_int(search, "seed"), 0);
+    CHECK_EQ(get_string(search, "seed"), "0");
     CHECK_EQ(get_string(search, "seed_source"), "default");
     CHECK_EQ(get_int(search, "top_k"), 5);
     CHECK_EQ(get_string(search, "top_k_source"), "default");
@@ -1241,7 +1344,7 @@ TEST_CASE("unicode input and report paths are read and recorded as utf-8") {
     CHECK_EQ(entries, 3U);
 }
 
-TEST_CASE("seeds beyond the signed toml integer range are recorded as decimal strings") {
+TEST_CASE("seeds are recorded as decimal strings across the uint64 range") {
     TempDirectory temp;
     const auto config_path = make_two_layout_config(temp.path());
     const auto report_path = temp.path() / L"report.toml";
