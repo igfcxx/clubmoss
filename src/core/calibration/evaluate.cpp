@@ -139,10 +139,8 @@ auto top_k_ngrams(const std::span<const NgramFreqEntry<N>> table, const uz k)
     return selected;
 }
 
-/// Veto thresholds compare intended values, not rounded arithmetic: a value inside numeric policy 1
-/// tolerance of its threshold is equal to it; only a larger excess is a violation.
 auto exceeds_threshold(const fp actual, const fp threshold) noexcept -> bool {
-    return actual > threshold and not within_tolerance(actual, threshold);
+    return actual > threshold;
 }
 
 auto build_veto_report(

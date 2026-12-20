@@ -113,8 +113,9 @@ struct Evaluation {
 /// Failure order: calibration domain mismatch, layout not accepted by the plan, malformed or missing
 /// calibration slot/range, non-finite raw cost, and constant-range deviation. No numeric state is
 /// modified and no partial `Evaluation` is returned on failure. Triggered vetoes are not errors.
-/// Veto thresholds are exclusive: `actual` violates only when it is greater than `threshold` and
-/// not within the numeric policy tolerance of it. See `NormalizedValue` for degenerate range policy.
+/// Veto thresholds are strict: `actual` violates whenever it is greater than `threshold`; equality
+/// passes and no numeric-policy tolerance applies to veto comparisons. See `NormalizedValue` for
+/// degenerate range policy.
 [[nodiscard]] auto evaluate(const Problem& problem, const Calibration& calibration, const Layout& layout)
     -> std::expected<Evaluation, CoreError>;
 

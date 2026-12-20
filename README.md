@@ -316,7 +316,8 @@ A veto inline table always begins `rule`, `actual`, `threshold`. `rule` is one o
 
 Finger tokens are `left_pinky`, `left_ring`, `left_middle`, `left_index`, `left_thumb`,
 `right_thumb`, `right_index`, `right_middle`, `right_ring`, `right_pinky`. `actual` and `threshold`
-are finite reals from the core's veto report; thresholds are exclusive. The baseline's
+are finite reals from the core's veto report; thresholds are exclusive and compared strictly with
+`actual > threshold`, so equality passes and no numeric tolerance applies. The baseline's
 `violation_count == 0` iff both language counts are zero, and `feasible == (violation_count == 0)`.
 `total_score` is the sum of the six contributions.
 
