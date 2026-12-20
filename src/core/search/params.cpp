@@ -5,7 +5,7 @@
 namespace clubmoss {
 
 auto validate_search_params(const SearchParams& params) -> std::expected<void, CoreError> {
-    const auto error = [](const CoreErrorCode code, std::string field_path) -> CoreError {
+    const auto error = [](CoreErrorCode code, std::string field_path) -> CoreError {
         return CoreError{
             .category = CoreErrorCategory::InvalidSearchParams,
             .code = code,

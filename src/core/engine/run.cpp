@@ -23,7 +23,7 @@ namespace {
 
 using RunClock = std::chrono::steady_clock;
 
-auto elapsed_ms(const RunClock::time_point start, const RunClock::time_point end) noexcept -> fp {
+auto elapsed_ms(RunClock::time_point start, RunClock::time_point end) noexcept -> fp {
     const fp value =
         std::chrono::duration_cast<std::chrono::duration<fp, std::milli>>(end - start).count();
     return value < 0.0 ? 0.0 : value;

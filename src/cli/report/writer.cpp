@@ -33,7 +33,7 @@ auto path_text(const std::filesystem::path& path) -> std::string {
     return std::string(reinterpret_cast<const char*>(utf8.data()), utf8.size());
 }
 
-auto make_error(const std::filesystem::path& path, const std::string_view action, const std::string_view reason)
+auto make_error(const std::filesystem::path& path, std::string_view action, std::string_view reason)
     -> CliError {
     std::string detail{action};
     detail += " '";
@@ -43,22 +43,22 @@ auto make_error(const std::filesystem::path& path, const std::string_view action
     return cli_error("report-unwritable", std::move(detail));
 }
 
-auto elapsed_text(const std::chrono::steady_clock::time_point start) -> std::string {
+auto elapsed_text(std::chrono::steady_clock::time_point start) -> std::string {
     const fp elapsed = std::chrono::duration<fp, std::milli>(std::chrono::steady_clock::now() - start).count();
     return format_cli_elapsed_field(elapsed);
 }
 
 #ifdef _WIN32
 
-auto temp_name(const std::uint64_t serial) -> std::wstring {
+auto temp_name(std::uint64_t serial) -> std::wstring {
     return L"clubmoss-report-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(serial) + L".tmp";
 }
 
-auto win32_reason(const DWORD code) -> std::string {
+auto win32_reason(DWORD code) -> std::string {
     return "Win32 error " + std::to_string(static_cast<unsigned long>(code));
 }
 
-auto write_all(const HANDLE handle, const char* data, const std::size_t size) -> DWORD {
+auto write_all(HANDLE handle, const char* data, std::size_t size) -> DWORD {
     std::size_t offset = 0;
     while (offset < size) {
         const std::size_t remaining = size - offset;
@@ -95,7 +95,7 @@ struct TempFile {
 auto write_file(
     const std::filesystem::path& destination,
     const ReportDocument& document,
-    const std::chrono::steady_clock::time_point start
+    std::chrono::steady_clock::time_point start
 ) -> std::expected<void, CliError> {
     const std::filesystem::path parent =
         destination.parent_path().empty() ? std::filesystem::path{L"."} : destination.parent_path();
@@ -204,11 +204,11 @@ auto write_file(
 
 #else
 
-auto errno_reason(const int error) -> std::string {
+auto errno_reason(int error) -> std::string {
     return std::string{std::strerror(error)} + " (errno " + std::to_string(error) + ")";
 }
 
-auto write_all(const int descriptor, const char* data, const std::size_t size) -> int {
+auto write_all(int descriptor, const char* data, std::size_t size) -> int {
     std::size_t offset = 0;
     while (offset < size) {
         const ssize_t written = ::write(descriptor, data + offset, size - offset);
@@ -226,7 +226,7 @@ auto write_all(const int descriptor, const char* data, const std::size_t size) -
     return 0;
 }
 
-auto write_at(const int descriptor, const char* data, const std::size_t size, const std::size_t offset) -> int {
+auto write_at(int descriptor, const char* data, std::size_t size, std::size_t offset) -> int {
     std::size_t written_total = 0;
     while (written_total < size) {
         const ssize_t written = ::pwrite(
@@ -266,7 +266,7 @@ struct TempFile {
 auto write_file(
     const std::filesystem::path& destination,
     const ReportDocument& document,
-    const std::chrono::steady_clock::time_point start
+    std::chrono::steady_clock::time_point start
 ) -> std::expected<void, CliError> {
     const std::filesystem::path parent =
         destination.parent_path().empty() ? std::filesystem::path{"."} : destination.parent_path();
@@ -361,7 +361,7 @@ auto write_file(
 auto write_report_atomically(
     const std::filesystem::path& destination,
     const ReportDocument& document,
-    const std::chrono::steady_clock::time_point start
+    std::chrono::steady_clock::time_point start
 ) -> std::expected<void, CliError> {
     if (document.cli_elapsed_offset + CLI_ELAPSED_FIELD_WIDTH > document.text.size()) {
         return std::unexpected(cli_error("internal-error", "report document has no elapsed field"));

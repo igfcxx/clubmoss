@@ -23,7 +23,7 @@ auto invalid_search_option(std::string detail) -> CliError {
     return cli_error("invalid-search-params", std::move(detail));
 }
 
-auto parse_unsigned(const std::string_view text, const std::string_view option)
+auto parse_unsigned(std::string_view text, std::string_view option)
     -> std::expected<std::uint64_t, CliError> {
     if (text.empty()) {
         return std::unexpected(invalid_search_option(std::string{option} + ": expected an unsigned integer"));
@@ -48,7 +48,7 @@ auto parse_unsigned(const std::string_view text, const std::string_view option)
     return value;
 }
 
-auto parse_real(const std::string_view text, const std::string_view option) -> std::expected<double, CliError> {
+auto parse_real(std::string_view text, std::string_view option) -> std::expected<double, CliError> {
     if (text.empty() or text.front() == ' ' or text.front() == '\t') {
         return std::unexpected(invalid_search_option(std::string{option} + ": expected a real number"));
     }
@@ -64,7 +64,7 @@ auto parse_real(const std::string_view text, const std::string_view option) -> s
 
 } // anonymous namespace
 
-auto parse_args(const int argc, char** argv) -> std::expected<ParsedArgs, CliError> {
+auto parse_args(int argc, char** argv) -> std::expected<ParsedArgs, CliError> {
     ParsedArgs parsed;
     std::span<char*> arguments{argv, static_cast<std::size_t>(argc > 0 ? argc : 0)};
     for (std::size_t i = 1; i < arguments.size(); ++i) {

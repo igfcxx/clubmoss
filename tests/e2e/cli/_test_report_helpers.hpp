@@ -36,7 +36,7 @@ inline auto parse_report(const std::string& text) -> TomlTable {
     return std::move(*parsed);
 }
 
-inline auto as_table(const TomlValue& value, const std::string_view where = {}) -> const TomlTable& {
+inline auto as_table(const TomlValue& value, std::string_view where = {}) -> const TomlTable& {
     const auto* table = std::get_if<TomlTable>(&value.data);
     if (table == nullptr) {
         throw std::runtime_error("expected a TOML table at " + std::string{where});
@@ -44,7 +44,7 @@ inline auto as_table(const TomlValue& value, const std::string_view where = {}) 
     return *table;
 }
 
-inline auto as_array(const TomlValue& value, const std::string_view where = {}) -> const TomlArray& {
+inline auto as_array(const TomlValue& value, std::string_view where = {}) -> const TomlArray& {
     const auto* array = std::get_if<TomlArray>(&value.data);
     if (array == nullptr) {
         throw std::runtime_error("expected a TOML array at " + std::string{where});
@@ -52,7 +52,7 @@ inline auto as_array(const TomlValue& value, const std::string_view where = {}) 
     return *array;
 }
 
-inline auto as_string(const TomlValue& value, const std::string_view where = {}) -> std::string {
+inline auto as_string(const TomlValue& value, std::string_view where = {}) -> std::string {
     const auto* text = std::get_if<std::string>(&value.data);
     if (text == nullptr) {
         throw std::runtime_error("expected a TOML string at " + std::string{where});
@@ -60,7 +60,7 @@ inline auto as_string(const TomlValue& value, const std::string_view where = {})
     return *text;
 }
 
-inline auto as_bool(const TomlValue& value, const std::string_view where = {}) -> bool {
+inline auto as_bool(const TomlValue& value, std::string_view where = {}) -> bool {
     const auto* boolean = std::get_if<bool>(&value.data);
     if (boolean == nullptr) {
         throw std::runtime_error("expected a TOML boolean at " + std::string{where});
@@ -68,7 +68,7 @@ inline auto as_bool(const TomlValue& value, const std::string_view where = {}) -
     return *boolean;
 }
 
-inline auto as_int(const TomlValue& value, const std::string_view where = {}) -> std::int64_t {
+inline auto as_int(const TomlValue& value, std::string_view where = {}) -> std::int64_t {
     const auto* integer = std::get_if<std::int64_t>(&value.data);
     if (integer == nullptr) {
         throw std::runtime_error("expected a TOML integer at " + std::string{where});
@@ -76,7 +76,7 @@ inline auto as_int(const TomlValue& value, const std::string_view where = {}) ->
     return *integer;
 }
 
-inline auto as_real(const TomlValue& value, const std::string_view where = {}) -> double {
+inline auto as_real(const TomlValue& value, std::string_view where = {}) -> double {
     if (const auto* real = std::get_if<double>(&value.data); real != nullptr) {
         return *real;
     }
@@ -86,7 +86,7 @@ inline auto as_real(const TomlValue& value, const std::string_view where = {}) -
     throw std::runtime_error("expected a TOML number at " + std::string{where});
 }
 
-inline auto member(const TomlTable& table, const std::string_view key) -> const TomlValue& {
+inline auto member(const TomlTable& table, std::string_view key) -> const TomlValue& {
     const auto iterator = table.find(std::string{key});
     if (iterator == table.end()) {
         throw std::runtime_error("missing TOML key '" + std::string{key} + "'");
@@ -94,35 +94,35 @@ inline auto member(const TomlTable& table, const std::string_view key) -> const 
     return iterator->second;
 }
 
-inline auto has_member(const TomlTable& table, const std::string_view key) -> bool {
+inline auto has_member(const TomlTable& table, std::string_view key) -> bool {
     return table.contains(std::string{key});
 }
 
-inline auto sub_table(const TomlTable& table, const std::string_view key) -> const TomlTable& {
+inline auto sub_table(const TomlTable& table, std::string_view key) -> const TomlTable& {
     return as_table(member(table, key), key);
 }
 
-inline auto get_int(const TomlTable& table, const std::string_view key) -> std::int64_t {
+inline auto get_int(const TomlTable& table, std::string_view key) -> std::int64_t {
     return as_int(member(table, key), key);
 }
 
-inline auto get_real(const TomlTable& table, const std::string_view key) -> double {
+inline auto get_real(const TomlTable& table, std::string_view key) -> double {
     return as_real(member(table, key), key);
 }
 
-inline auto get_bool(const TomlTable& table, const std::string_view key) -> bool {
+inline auto get_bool(const TomlTable& table, std::string_view key) -> bool {
     return as_bool(member(table, key), key);
 }
 
-inline auto get_string(const TomlTable& table, const std::string_view key) -> std::string {
+inline auto get_string(const TomlTable& table, std::string_view key) -> std::string {
     return as_string(member(table, key), key);
 }
 
-inline auto get_array(const TomlTable& table, const std::string_view key) -> const TomlArray& {
+inline auto get_array(const TomlTable& table, std::string_view key) -> const TomlArray& {
     return as_array(member(table, key), key);
 }
 
-inline auto get_reals(const TomlTable& table, const std::string_view key) -> std::vector<double> {
+inline auto get_reals(const TomlTable& table, std::string_view key) -> std::vector<double> {
     std::vector<double> values;
     for (const TomlValue& value : get_array(table, key)) {
         values.push_back(as_real(value, key));
@@ -130,7 +130,7 @@ inline auto get_reals(const TomlTable& table, const std::string_view key) -> std
     return values;
 }
 
-inline auto get_ints(const TomlTable& table, const std::string_view key) -> std::vector<std::int64_t> {
+inline auto get_ints(const TomlTable& table, std::string_view key) -> std::vector<std::int64_t> {
     std::vector<std::int64_t> values;
     for (const TomlValue& value : get_array(table, key)) {
         values.push_back(as_int(value, key));
@@ -141,7 +141,7 @@ inline auto get_ints(const TomlTable& table, const std::string_view key) -> std:
 inline auto expect_in_order(
     const std::string& text,
     std::size_t& cursor,
-    const std::string_view needle
+    std::string_view needle
 ) -> std::size_t {
     const std::size_t position = text.find(needle, cursor);
     if (position == std::string::npos) {
@@ -151,7 +151,7 @@ inline auto expect_in_order(
     return position;
 }
 
-inline auto replace_once(std::string text, const std::string_view from, const std::string_view to) -> std::string {
+inline auto replace_once(std::string text, std::string_view from, std::string_view to) -> std::string {
     const std::size_t position = text.find(from);
     if (position == std::string::npos) {
         throw std::runtime_error("fixture marker not found: " + std::string{from});

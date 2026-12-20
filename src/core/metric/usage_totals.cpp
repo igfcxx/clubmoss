@@ -24,7 +24,7 @@ auto add_movement(UsageTotals& totals, Finger finger, bool left, fp travel) noex
 auto compute_usage_totals(
     const Problem& problem,
     const Layout& layout,
-    const Language language
+    Language language
 ) -> std::expected<UsageTotals, CoreError> {
     if (auto rejection = detail::layout_rejection(problem.config().layout(), layout); rejection.has_value()) {
         return std::unexpected(std::move(*rejection));

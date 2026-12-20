@@ -17,30 +17,30 @@ namespace {
 
 class CanonicalWriter {
 public:
-    auto u8(const std::uint8_t value) -> void {
+    auto u8(std::uint8_t value) -> void {
         bytes_.push_back(value);
     }
 
-    auto u32(const std::uint32_t value) -> void {
+    auto u32(std::uint32_t value) -> void {
         for (uz shift = 0; shift < 32; shift += 8) {
             bytes_.push_back(static_cast<std::uint8_t>(value >> shift));
         }
     }
 
-    auto u64(const std::uint64_t value) -> void {
+    auto u64(std::uint64_t value) -> void {
         for (uz shift = 0; shift < 64; shift += 8) {
             bytes_.push_back(static_cast<std::uint8_t>(value >> shift));
         }
     }
 
-    auto text(const std::string_view value) -> void {
+    auto text(std::string_view value) -> void {
         u64(value.size());
         for (const char character : value) {
             bytes_.push_back(static_cast<std::uint8_t>(static_cast<unsigned char>(character)));
         }
     }
 
-    auto number(const fp value) -> void {
+    auto number(fp value) -> void {
         const fp canonical = value == 0.0 ? 0.0 : value;
         u64(std::bit_cast<std::uint64_t>(canonical));
     }

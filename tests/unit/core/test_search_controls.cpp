@@ -23,10 +23,10 @@ using namespace clubmoss::testing;
 
 auto control_config(
     const std::vector<std::vector<uz>>& zone_positions,
-    const uz population_size,
-    const uz max_epochs,
-    const uz epoch_stagnation_limit,
-    const uz max_restarts
+    uz population_size,
+    uz max_epochs,
+    uz epoch_stagnation_limit,
+    uz max_restarts
 ) -> ConfigDraft {
     ConfigDraft config = evaluation_config();
     config.layout = qwerty_layout_with_zones(zone_positions);
@@ -42,10 +42,10 @@ auto control_config(
 /// Two top-row zones contain only zero-frequency keys, so every layout has the same search loss
 /// while the 14,400-layout space cannot be exhausted by the short control fixtures.
 auto wide_config(
-    const uz population_size,
-    const uz max_epochs,
-    const uz epoch_stagnation_limit,
-    const uz max_restarts
+    uz population_size,
+    uz max_epochs,
+    uz epoch_stagnation_limit,
+    uz max_restarts
 ) -> ConfigDraft {
     return control_config(
         {{0, 1, 2, 3, 4}, {5, 6, 7, 8, 9}},
@@ -59,10 +59,10 @@ auto wide_config(
 /// One zone mixes position 10 (the hand-calculated fixture's A key) with zero-frequency keys, so
 /// the 720 layouts have different search losses and strict archive improvements are observable.
 auto mixed_config(
-    const uz population_size,
-    const uz max_epochs,
-    const uz epoch_stagnation_limit,
-    const uz max_restarts
+    uz population_size,
+    uz max_epochs,
+    uz epoch_stagnation_limit,
+    uz max_restarts
 ) -> ConfigDraft {
     return control_config(
         {{0, 1, 2, 3, 4, 10}},
@@ -76,10 +76,10 @@ auto mixed_config(
 /// A four-key zone permutes A, B and C (with their distinct frequencies and geometry) plus one
 /// zero-frequency key, giving a 24-layout space with many distinct search losses.
 auto varied_config(
-    const uz population_size,
-    const uz max_epochs,
-    const uz epoch_stagnation_limit,
-    const uz max_restarts
+    uz population_size,
+    uz max_epochs,
+    uz epoch_stagnation_limit,
+    uz max_restarts
 ) -> ConfigDraft {
     return control_config(
         {{0, 10, 22, 24}},

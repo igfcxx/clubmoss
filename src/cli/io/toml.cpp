@@ -23,11 +23,11 @@ struct ParseFailure {
     std::string message;
 };
 
-[[noreturn]] auto fail_at(const std::size_t pos, std::string message) -> void {
+[[noreturn]] auto fail_at(std::size_t pos, std::string message) -> void {
     throw ParseFailure{.pos = pos, .message = std::move(message)};
 }
 
-auto line_and_column(const std::string_view text, const std::size_t target) -> std::pair<std::size_t, std::size_t> {
+auto line_and_column(std::string_view text, std::size_t target) -> std::pair<std::size_t, std::size_t> {
     std::size_t line = 1;
     std::size_t column = 1;
     const std::size_t end = target < text.size() ? target : text.size();
@@ -42,11 +42,11 @@ auto line_and_column(const std::string_view text, const std::size_t target) -> s
     return {line, column};
 }
 
-auto is_bare_key_char(const char c) noexcept -> bool {
+auto is_bare_key_char(char c) noexcept -> bool {
     return (c >= 'A' and c <= 'Z') or (c >= 'a' and c <= 'z') or (c >= '0' and c <= '9') or c == '_' or c == '-';
 }
 
-auto hex_value(const char c) noexcept -> int {
+auto hex_value(char c) noexcept -> int {
     if (c >= '0' and c <= '9') {
         return c - '0';
     }
@@ -59,7 +59,7 @@ auto hex_value(const char c) noexcept -> int {
     return -1;
 }
 
-auto append_utf8(std::string& out, const std::uint32_t codepoint) -> bool {
+auto append_utf8(std::string& out, std::uint32_t codepoint) -> bool {
     if (codepoint <= 0x7FU) {
         out.push_back(static_cast<char>(codepoint));
     } else if (codepoint <= 0x7FFU) {
@@ -84,7 +84,7 @@ auto append_utf8(std::string& out, const std::uint32_t codepoint) -> bool {
 }
 
 template <typename DigitCheck>
-auto consume_digit_run(const std::string_view token, std::size_t& index, DigitCheck is_digit) -> bool {
+auto consume_digit_run(std::string_view token, std::size_t& index, DigitCheck is_digit) -> bool {
     if (index >= token.size() or not is_digit(token[index])) {
         return false;
     }
@@ -106,11 +106,11 @@ auto consume_digit_run(const std::string_view token, std::size_t& index, DigitCh
     return true;
 }
 
-auto is_decimal_digit(const char c) noexcept -> bool {
+auto is_decimal_digit(char c) noexcept -> bool {
     return c >= '0' and c <= '9';
 }
 
-auto strip_underscores(const std::string_view token) -> std::string {
+auto strip_underscores(std::string_view token) -> std::string {
     std::string cleaned;
     cleaned.reserve(token.size());
     for (const char c : token) {
@@ -121,12 +121,12 @@ auto strip_underscores(const std::string_view token) -> std::string {
     return cleaned;
 }
 
-auto is_special_float(const std::string_view token) noexcept -> bool {
+auto is_special_float(std::string_view token) noexcept -> bool {
     return token == "inf" or token == "+inf" or token == "-inf" or token == "nan" or token == "+nan"
            or token == "-nan";
 }
 
-auto parse_float_token(const std::string_view token, const std::size_t source_pos) -> double {
+auto parse_float_token(std::string_view token, std::size_t source_pos) -> double {
     if (token == "inf" or token == "+inf") {
         return std::numeric_limits<double>::infinity();
     }
@@ -179,7 +179,7 @@ auto parse_float_token(const std::string_view token, const std::size_t source_po
     return value;
 }
 
-auto parse_radix(const std::string_view token, const int base, const std::size_t source_pos) -> std::int64_t {
+auto parse_radix(std::string_view token, int base, std::size_t source_pos) -> std::int64_t {
     std::uint64_t value = 0;
     const std::uint64_t limit = static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
     for (const char c : token) {
@@ -199,7 +199,7 @@ auto parse_radix(const std::string_view token, const int base, const std::size_t
     return static_cast<std::int64_t>(value);
 }
 
-auto parse_integer_token(const std::string_view token, const std::size_t source_pos) -> std::int64_t {
+auto parse_integer_token(std::string_view token, std::size_t source_pos) -> std::int64_t {
     if (token.empty()) {
         fail_at(source_pos, "invalid integer literal");
     }
@@ -215,7 +215,7 @@ auto parse_integer_token(const std::string_view token, const std::size_t source_
             }
             std::size_t index = 2;
             const int base = kind == 'x' ? 16 : kind == 'o' ? 8 : 2;
-            const auto digit_check = [base](const char c) {
+            const auto digit_check = [base](char c) {
                 const int digit = hex_value(c);
                 return digit >= 0 and digit < base;
             };
@@ -259,7 +259,7 @@ auto parse_integer_token(const std::string_view token, const std::size_t source_
 
 class TomlParser {
 public:
-    explicit TomlParser(const std::string_view text) : text_{text} {}
+    explicit TomlParser(std::string_view text) : text_{text} {}
 
     auto run() -> TomlTable {
         TomlTable root;
@@ -303,7 +303,7 @@ private:
         return pos_ >= text_.size();
     }
 
-    auto peek(const std::size_t offset = 0) const noexcept -> char {
+    auto peek(std::size_t offset = 0) const noexcept -> char {
         return pos_ + offset < text_.size() ? text_[pos_ + offset] : '\0';
     }
 
@@ -342,7 +342,7 @@ private:
         }
     }
 
-    auto finish_line(const std::string_view context) -> void {
+    auto finish_line(std::string_view context) -> void {
         skip_horizontal();
         skip_comment();
         if (eof()) {
@@ -359,7 +359,7 @@ private:
         fail_at(pos_, "unexpected content after " + std::string{context});
     }
 
-    auto expect_char(const char expected) -> void {
+    auto expect_char(char expected) -> void {
         if (eof() or peek() != expected) {
             fail_at(pos_, std::string{"expected '"} + expected + "'");
         }
@@ -750,7 +750,7 @@ private:
     std::set<const TomlValue*> aot_arrays_;
 };
 
-auto parse_toml(const std::string_view text) -> std::expected<TomlTable, TomlParseError> {
+auto parse_toml(std::string_view text) -> std::expected<TomlTable, TomlParseError> {
     try {
         TomlParser parser{text};
         return parser.run();

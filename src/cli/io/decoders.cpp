@@ -14,18 +14,18 @@ namespace clubmoss::cli {
 
 namespace {
 
-auto indexed_path(const std::string& base, const std::size_t index) -> std::string {
+auto indexed_path(const std::string& base, std::size_t index) -> std::string {
     return base + "[" + std::to_string(index) + "]";
 }
 
-auto child_path(const std::string& base, const std::string_view name) -> std::string {
+auto child_path(const std::string& base, std::string_view name) -> std::string {
     if (base.empty()) {
         return std::string{name};
     }
     return base + "." + std::string{name};
 }
 
-auto shape_error(std::string path, const std::string_view reason) -> CliError {
+auto shape_error(std::string path, std::string_view reason) -> CliError {
     return cli_error("field-shape", path + ": " + std::string{reason});
 }
 
@@ -60,14 +60,14 @@ struct ArrayView {
         return value->size();
     }
 
-    auto operator[](const std::size_t index) const noexcept -> const TomlValue& {
+    auto operator[](std::size_t index) const noexcept -> const TomlValue& {
         return (*value)[index];
     }
 };
 
 auto check_keys(
     const TomlTable& table,
-    const std::initializer_list<std::string_view> expected,
+    std::initializer_list<std::string_view> expected,
     const std::string& base
 ) -> std::optional<CliError> {
     for (const std::string_view name : expected) {
@@ -133,7 +133,7 @@ auto as_real(const TomlValue& value, const std::string& path) -> std::expected<f
     return std::unexpected(shape_error(path, "expected a real number"));
 }
 
-auto read_real_array(const TomlValue& value, const std::string& path, const std::size_t expected)
+auto read_real_array(const TomlValue& value, const std::string& path, std::size_t expected)
     -> std::expected<std::vector<fp>, CliError> {
     const auto array = as_array(value, path);
     if (not array.has_value()) {
@@ -158,7 +158,7 @@ auto read_real_array(const TomlValue& value, const std::string& path, const std:
     return values;
 }
 
-auto read_int_array(const TomlValue& value, const std::string& path, const std::size_t expected)
+auto read_int_array(const TomlValue& value, const std::string& path, std::size_t expected)
     -> std::expected<std::vector<std::int64_t>, CliError> {
     const auto array = as_array(value, path);
     if (not array.has_value()) {
@@ -201,7 +201,7 @@ auto read_string_array(const TomlValue& value, const std::string& path)
     return values;
 }
 
-auto read_real_pairs(const TomlValue& value, const std::string& path, const std::size_t expected)
+auto read_real_pairs(const TomlValue& value, const std::string& path, std::size_t expected)
     -> std::expected<std::vector<std::array<fp, 2>>, CliError> {
     const auto array = as_array(value, path);
     if (not array.has_value()) {
@@ -227,7 +227,7 @@ auto read_real_pairs(const TomlValue& value, const std::string& path, const std:
     return pairs;
 }
 
-auto read_int_matrix(const TomlValue& value, const std::string& path, const std::size_t rows, const std::size_t columns)
+auto read_int_matrix(const TomlValue& value, const std::string& path, std::size_t rows, std::size_t columns)
     -> std::expected<std::vector<std::vector<std::int64_t>>, CliError> {
     const auto array = as_array(value, path);
     if (not array.has_value()) {

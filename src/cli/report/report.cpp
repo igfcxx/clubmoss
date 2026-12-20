@@ -28,11 +28,11 @@ namespace clubmoss::cli {
 
 namespace {
 
-auto source_token(const OptionSource source) -> std::string_view {
+auto source_token(OptionSource source) -> std::string_view {
     return source == OptionSource::CommandLine ? "command-line" : "default";
 }
 
-auto stop_reason_token(const StopReason reason) -> std::string_view {
+auto stop_reason_token(StopReason reason) -> std::string_view {
     switch (reason) {
         case StopReason::BudgetExhausted:
             return "budget_exhausted";
@@ -50,7 +50,7 @@ auto stop_reason_token(const StopReason reason) -> std::string_view {
     return "budget_exhausted";
 }
 
-auto basis_token(const RangeBasis basis) -> std::string_view {
+auto basis_token(RangeBasis basis) -> std::string_view {
     switch (basis) {
         case RangeBasis::Analytic:
             return "analytic";
@@ -62,11 +62,11 @@ auto basis_token(const RangeBasis basis) -> std::string_view {
     return "searched";
 }
 
-auto language_token(const Language language) -> std::string_view {
+auto language_token(Language language) -> std::string_view {
     return language == Language::Chinese ? "chinese" : "english";
 }
 
-auto metric_token(const MetricId metric) -> std::string_view {
+auto metric_token(MetricId metric) -> std::string_view {
     switch (metric) {
         case MetricId::KeyCost:
             return "key_cost";
@@ -78,7 +78,7 @@ auto metric_token(const MetricId metric) -> std::string_view {
     return "key_cost";
 }
 
-auto rule_token(const VetoRule rule) -> std::string_view {
+auto rule_token(VetoRule rule) -> std::string_view {
     switch (rule) {
         case VetoRule::FingerUsage:
             return "finger_usage";
@@ -94,7 +94,7 @@ auto rule_token(const VetoRule rule) -> std::string_view {
     return "finger_usage";
 }
 
-auto finger_token(const Finger finger) -> std::string_view {
+auto finger_token(Finger finger) -> std::string_view {
     switch (finger) {
         case Finger::LeftPinky:
             return "left_pinky";
@@ -120,7 +120,7 @@ auto finger_token(const Finger finger) -> std::string_view {
     return "left_pinky";
 }
 
-auto quote_toml_string(const std::string_view text) -> std::string {
+auto quote_toml_string(std::string_view text) -> std::string {
     std::string result;
     result.reserve(text.size() + 2);
     result.push_back('"');
@@ -163,7 +163,7 @@ auto quote_toml_string(const std::string_view text) -> std::string {
     return result;
 }
 
-auto format_float(const fp value) -> std::string {
+auto format_float(fp value) -> std::string {
     if (std::isnan(value)) {
         return "nan";
     }
@@ -191,35 +191,35 @@ auto format_float(const fp value) -> std::string {
     return text;
 }
 
-auto append_line(std::string& out, const std::string_view key, const std::string_view value) -> void {
+auto append_line(std::string& out, std::string_view key, std::string_view value) -> void {
     out += key;
     out += " = ";
     out += value;
     out += "\n";
 }
 
-auto append_string(std::string& out, const std::string_view key, const std::string_view value) -> void {
+auto append_string(std::string& out, std::string_view key, std::string_view value) -> void {
     append_line(out, key, quote_toml_string(value));
 }
 
-auto append_float(std::string& out, const std::string_view key, const fp value) -> void {
+auto append_float(std::string& out, std::string_view key, fp value) -> void {
     append_line(out, key, format_float(value));
 }
 
-auto append_uint(std::string& out, const std::string_view key, const std::uint64_t value) -> void {
+auto append_uint(std::string& out, std::string_view key, std::uint64_t value) -> void {
     append_line(out, key, std::to_string(value));
 }
 
-auto append_bool(std::string& out, const std::string_view key, const bool value) -> void {
+auto append_bool(std::string& out, std::string_view key, bool value) -> void {
     append_line(out, key, value ? "true" : "false");
 }
 
 /// Writes an array one group of tokens per line. An empty array is written as `key = []`.
 auto append_tokens_array(
     std::string& out,
-    const std::string_view key,
-    const std::span<const std::string> tokens,
-    const std::size_t per_line
+    std::string_view key,
+    std::span<const std::string> tokens,
+    std::size_t per_line
 ) -> void {
     if (tokens.empty()) {
         out += key;
@@ -242,7 +242,7 @@ auto append_tokens_array(
     out += "]\n";
 }
 
-auto append_inline_tables(std::string& out, const std::string_view key, const std::span<const std::string> entries)
+auto append_inline_tables(std::string& out, std::string_view key, std::span<const std::string> entries)
     -> void {
     if (entries.empty()) {
         out += key;
@@ -259,7 +259,7 @@ auto append_inline_tables(std::string& out, const std::string_view key, const st
     out += "]\n";
 }
 
-auto float_tokens(const std::span<const fp> values) -> std::vector<std::string> {
+auto float_tokens(std::span<const fp> values) -> std::vector<std::string> {
     std::vector<std::string> tokens;
     tokens.reserve(values.size());
     for (const fp value : values) {
@@ -268,7 +268,7 @@ auto float_tokens(const std::span<const fp> values) -> std::vector<std::string> 
     return tokens;
 }
 
-auto int_tokens(const std::span<const std::int64_t> values) -> std::vector<std::string> {
+auto int_tokens(std::span<const std::int64_t> values) -> std::vector<std::string> {
     std::vector<std::string> tokens;
     tokens.reserve(values.size());
     for (const std::int64_t value : values) {
@@ -277,7 +277,7 @@ auto int_tokens(const std::span<const std::int64_t> values) -> std::vector<std::
     return tokens;
 }
 
-auto string_tokens(const std::span<const std::string_view> values) -> std::vector<std::string> {
+auto string_tokens(std::span<const std::string_view> values) -> std::vector<std::string> {
     std::vector<std::string> tokens;
     tokens.reserve(values.size());
     for (const std::string_view value : values) {
@@ -323,8 +323,8 @@ auto veto_entry(const VetoViolation& violation) -> std::string {
 
 auto append_evaluation_language(
     std::string& out,
-    const std::string_view table_prefix,
-    const Language language,
+    std::string_view table_prefix,
+    Language language,
     const Evaluation& evaluation
 ) -> void {
     out += "[";
@@ -367,7 +367,7 @@ auto append_evaluation_fields(
     std::string& out,
     const Layout& layout,
     const Evaluation& evaluation,
-    const std::optional<uz> rank
+    std::optional<uz> rank
 ) -> void {
     const std::vector<std::string> layout_strings = layout_tokens(layout);
     append_tokens_array(out, "layout", layout_strings, 10);
@@ -594,7 +594,7 @@ auto append_timings(std::string& out, const RunStats& stats, std::size_t& cli_el
 
 } // anonymous namespace
 
-auto format_cli_elapsed_field(const fp elapsed_ms) -> std::string {
+auto format_cli_elapsed_field(fp elapsed_ms) -> std::string {
     fp value = elapsed_ms;
     if (not std::isfinite(value) or value < 0.0) {
         value = 0.0;

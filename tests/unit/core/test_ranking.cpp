@@ -22,9 +22,9 @@ using namespace clubmoss;
 using namespace clubmoss::testing;
 
 auto synthetic_evaluation(
-    const fp total_score,
-    const std::array<fp, METRIC_SLOT_COUNT> raw = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0},
-    const bool feasible = true
+    fp total_score,
+    std::array<fp, METRIC_SLOT_COUNT> raw = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0},
+    bool feasible = true
 ) -> Evaluation {
     Evaluation evaluation;
     evaluation.total_score = total_score;
@@ -46,14 +46,14 @@ auto synthetic_evaluation(
     return evaluation;
 }
 
-auto make_candidate(const Layout& layout, const fp total_score, const bool feasible = true) -> EvaluatedCandidate {
+auto make_candidate(const Layout& layout, fp total_score, bool feasible = true) -> EvaluatedCandidate {
     return EvaluatedCandidate{
         .layout = layout,
         .evaluation = synthetic_evaluation(total_score, {1.0, 1.0, 1.0, 1.0, 1.0, 1.0}, feasible),
     };
 }
 
-auto swapped_layout(const uz first, const uz second) -> Layout {
+auto swapped_layout(uz first, uz second) -> Layout {
     auto values = Layout::qwerty().values();
     std::swap(values[first], values[second]);
     return *Layout::from_values(values);

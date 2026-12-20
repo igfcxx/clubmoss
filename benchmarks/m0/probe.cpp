@@ -42,7 +42,7 @@ using namespace clubmoss::cli;
 
 using ProbeClock = std::chrono::steady_clock;
 
-auto elapsed_ms(const ProbeClock::time_point begin, const ProbeClock::time_point end) -> double {
+auto elapsed_ms(ProbeClock::time_point begin, ProbeClock::time_point end) -> double {
     return std::chrono::duration<double, std::milli>(end - begin).count();
 }
 
@@ -77,7 +77,7 @@ auto path_from_utf8(const std::string& text) -> std::filesystem::path {
 #endif
 }
 
-auto positive_elapsed_ms(const ProbeClock::time_point begin, const ProbeClock::time_point end) -> double {
+auto positive_elapsed_ms(ProbeClock::time_point begin, ProbeClock::time_point end) -> double {
     const double value = elapsed_ms(begin, end);
     return value < 0.0 ? 0.0 : value;
 }
@@ -109,7 +109,7 @@ auto make_search_hooks(const SearchParams& params) -> RunHooks {
 }
 
 template <typename T>
-auto append_number(std::ostream& out, bool& first, const char* key, const T value) -> void {
+auto append_number(std::ostream& out, bool& first, const char* key, T value) -> void {
     if (not first) {
         out << ',';
     }
@@ -118,22 +118,22 @@ auto append_number(std::ostream& out, bool& first, const char* key, const T valu
 }
 
 auto print_result(
-    const double arg_parse_ms,
-    const double config_read_ms,
-    const double features_read_ms,
-    const double config_hash_ms,
-    const double features_hash_ms,
-    const double config_parse_ms,
-    const double features_parse_ms,
-    const double config_decode_ms,
-    const double features_decode_ms,
-    const double run_call_ms,
-    const double report_build_ms,
-    const double report_write_ms,
-    const double probe_total_ms,
-    const std::size_t config_bytes,
-    const std::size_t features_bytes,
-    const std::size_t report_bytes,
+    double arg_parse_ms,
+    double config_read_ms,
+    double features_read_ms,
+    double config_hash_ms,
+    double features_hash_ms,
+    double config_parse_ms,
+    double features_parse_ms,
+    double config_decode_ms,
+    double features_decode_ms,
+    double run_call_ms,
+    double report_build_ms,
+    double report_write_ms,
+    double probe_total_ms,
+    std::size_t config_bytes,
+    std::size_t features_bytes,
+    std::size_t report_bytes,
     const RunStats& stats
 ) -> void {
     std::ostringstream out;

@@ -44,31 +44,31 @@ MetricTables::MetricTables(const MetricParameters& metric) noexcept {
     }
 }
 
-auto MetricTables::distance_between(const KeyPos a, const KeyPos b) const noexcept -> fp {
+auto MetricTables::distance_between(KeyPos a, KeyPos b) const noexcept -> fp {
     return distance_[a.index() * KEY_COUNT + b.index()];
 }
 
-auto MetricTables::base_travel(const KeyPos pos) const noexcept -> fp {
+auto MetricTables::base_travel(KeyPos pos) const noexcept -> fp {
     return base_travel_[pos.index()];
 }
 
-auto MetricTables::finger_at(const KeyPos pos) const noexcept -> Finger {
+auto MetricTables::finger_at(KeyPos pos) const noexcept -> Finger {
     return finger_by_pos_[pos.index()];
 }
 
-auto MetricTables::is_left_hand(const KeyPos pos) const noexcept -> bool {
+auto MetricTables::is_left_hand(KeyPos pos) const noexcept -> bool {
     return left_hand_by_pos_[pos.index()];
 }
 
-auto MetricTables::pain_level_between(const KeyPos a, const KeyPos b) const noexcept -> PainLevel {
+auto MetricTables::pain_level_between(KeyPos a, KeyPos b) const noexcept -> PainLevel {
     return pair_pain_level_[a.index() * KEY_COUNT + b.index()];
 }
 
-auto MetricTables::pain_cost_between(const KeyPos a, const KeyPos b) const noexcept -> fp {
+auto MetricTables::pain_cost_between(KeyPos a, KeyPos b) const noexcept -> fp {
     return pair_pain_cost_[a.index() * KEY_COUNT + b.index()];
 }
 
-auto MetricTables::pain_cost_of(const PainLevel level) const noexcept -> fp {
+auto MetricTables::pain_cost_of(PainLevel level) const noexcept -> fp {
     return pain_costs_[std::to_underlying(level)];
 }
 

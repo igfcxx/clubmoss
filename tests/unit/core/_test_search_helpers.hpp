@@ -32,7 +32,7 @@ inline auto qwerty_layout_with_zones(const std::vector<std::vector<uz>>& zone_po
         }
     }
 
-    const auto key_string = [&qwerty](const uz position) -> std::string {
+    const auto key_string = [&qwerty](uz position) -> std::string {
         return std::string(1, qwerty.val_at(KeyPos::from_index(position)).raw());
     };
 
@@ -162,7 +162,7 @@ inline auto enumerate_layouts(const LayoutPlan& plan) -> std::vector<Layout> {
         base[key.pos.index()] = key.val;
     }
 
-    const auto place = [&](this auto&& self, const uz zone_index) -> void {
+    const auto place = [&](this auto&& self, uz zone_index) -> void {
         if (zone_index == plan.zones().size()) {
             layouts.push_back(*Layout::from_values(base));
             return;
@@ -194,7 +194,7 @@ inline auto evaluate_all_layouts(const Problem& problem, const Calibration& cali
     return candidates;
 }
 
-inline auto ranked_feasible(std::vector<EvaluatedCandidate> candidates, const uz limit)
+inline auto ranked_feasible(std::vector<EvaluatedCandidate> candidates, uz limit)
     -> std::vector<EvaluatedCandidate> {
     std::erase_if(candidates, [](const EvaluatedCandidate& candidate) {
         return not candidate.evaluation.feasible;
@@ -211,15 +211,15 @@ inline auto ranked_feasible(std::vector<EvaluatedCandidate> candidates, const uz
     return candidates;
 }
 
-inline auto expected_top_k(const SearchOutcome& outcome, const uz top_k) -> std::vector<EvaluatedCandidate> {
+inline auto expected_top_k(const SearchOutcome& outcome, uz top_k) -> std::vector<EvaluatedCandidate> {
     return ranked_feasible(outcome.archive, top_k);
 }
 
-inline auto search_loss_of(const EvaluatedCandidate& candidate, const fp penalty) -> fp {
+inline auto search_loss_of(const EvaluatedCandidate& candidate, fp penalty) -> fp {
     return candidate.evaluation.total_score + penalty * static_cast<fp>(candidate.evaluation.violation_count);
 }
 
-inline auto expected_best_loss(const std::vector<EvaluatedCandidate>& candidates, const fp penalty) -> fp {
+inline auto expected_best_loss(const std::vector<EvaluatedCandidate>& candidates, fp penalty) -> fp {
     fp best = search_loss_of(candidates.front(), penalty);
     for (const EvaluatedCandidate& candidate : candidates) {
         const fp loss = search_loss_of(candidate, penalty);
@@ -231,10 +231,10 @@ inline auto expected_best_loss(const std::vector<EvaluatedCandidate>& candidates
 }
 
 inline auto make_search_params(
-    const uz budget,
-    const uz top_k = 5,
-    const std::uint64_t seed = 0,
-    const fp penalty = DEFAULT_FLAW_PENALTY
+    uz budget,
+    uz top_k = 5,
+    std::uint64_t seed = 0,
+    fp penalty = DEFAULT_FLAW_PENALTY
 ) -> SearchParams {
     return SearchParams{
         .seed = seed,

@@ -62,7 +62,7 @@ inline auto read_text_file(const std::filesystem::path& path) -> std::string {
     return std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
 }
 
-inline auto write_text_file(const std::filesystem::path& path, const std::string_view text) -> void {
+inline auto write_text_file(const std::filesystem::path& path, std::string_view text) -> void {
     std::ofstream output{path, std::ios::binary | std::ios::trunc};
     if (not output) {
         throw std::runtime_error("cannot open test output file");
@@ -107,7 +107,7 @@ private:
     std::filesystem::path path_;
 };
 
-inline auto quote_windows_argument(const std::wstring_view argument) -> std::wstring {
+inline auto quote_windows_argument(std::wstring_view argument) -> std::wstring {
     std::wstring quoted{L"\""};
     std::size_t backslashes = 0;
     for (const wchar_t character : argument) {

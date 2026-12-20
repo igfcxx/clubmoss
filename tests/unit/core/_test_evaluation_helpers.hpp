@@ -121,7 +121,7 @@ inline auto evaluation_problem() -> Problem {
     return std::move(*problem);
 }
 
-inline auto slot_of(const Language language, const MetricId metric) -> uz {
+inline auto slot_of(Language language, MetricId metric) -> uz {
     return MetricSlot{.language = language, .metric = metric}.index();
 }
 
@@ -129,7 +129,7 @@ inline auto slot_of(const Language language, const MetricId metric) -> uz {
 /// used by the evaluation tests.
 inline auto evaluation_calibration(const Problem& problem) -> Calibration {
     Calibration calibration{.domain_id = problem.calibration_domain_id()};
-    const auto set_slot = [&calibration](const uz index, const RangeBasis basis, const fp minimum, const fp maximum) {
+    const auto set_slot = [&calibration](uz index, RangeBasis basis, fp minimum, fp maximum) {
         calibration.slots[index] = CalibrationSlot{
             .slot = *MetricSlot::from_index(index),
             .range = MetricRange{.basis = basis, .min = minimum, .max = maximum},

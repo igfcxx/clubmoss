@@ -34,7 +34,7 @@ auto load_be32(const std::uint8_t* bytes) noexcept -> std::uint32_t {
            | (static_cast<std::uint32_t>(bytes[2]) << 8U) | static_cast<std::uint32_t>(bytes[3]);
 }
 
-auto store_be32(std::uint8_t* bytes, const std::uint32_t value) noexcept -> void {
+auto store_be32(std::uint8_t* bytes, std::uint32_t value) noexcept -> void {
     bytes[0] = static_cast<std::uint8_t>(value >> 24U);
     bytes[1] = static_cast<std::uint8_t>(value >> 16U);
     bytes[2] = static_cast<std::uint8_t>(value >> 8U);
@@ -45,7 +45,7 @@ auto store_be32(std::uint8_t* bytes, const std::uint32_t value) noexcept -> void
 
 Sha256::Sha256() noexcept : state_{INITIAL_STATE} {}
 
-auto Sha256::update(const std::span<const std::uint8_t> bytes) noexcept -> void {
+auto Sha256::update(std::span<const std::uint8_t> bytes) noexcept -> void {
     total_bytes_ += bytes.size();
     uz offset = 0;
     if (buffered_ > 0) {
@@ -72,7 +72,7 @@ auto Sha256::update(const std::span<const std::uint8_t> bytes) noexcept -> void 
     }
 }
 
-auto Sha256::update(const std::string_view text) noexcept -> void {
+auto Sha256::update(std::string_view text) noexcept -> void {
     update(std::span<const std::uint8_t>{
         reinterpret_cast<const std::uint8_t*>(text.data()),
         text.size(),
@@ -162,13 +162,13 @@ auto Digest256::to_hex() const -> std::string {
     return text;
 }
 
-auto sha256(const std::span<const std::uint8_t> bytes) -> Digest256 {
+auto sha256(std::span<const std::uint8_t> bytes) -> Digest256 {
     Sha256 hasher;
     hasher.update(bytes);
     return hasher.finish();
 }
 
-auto sha256(const std::string_view text) -> Digest256 {
+auto sha256(std::string_view text) -> Digest256 {
     Sha256 hasher;
     hasher.update(text);
     return hasher.finish();

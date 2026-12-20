@@ -90,13 +90,13 @@ auto print_core_error(const CoreError& error) -> void {
     std::cerr << "error: " << to_string(error.category) << ": " << describe_core_error(error) << "\n";
 }
 
-auto print_internal_error(const std::string_view detail) -> void {
+auto print_internal_error(std::string_view detail) -> void {
     std::cerr << "error: internal-error: " << detail << "\n";
 }
 
 #ifdef _WIN32
 
-auto utf8_from_wide(const std::wstring_view wide) -> std::expected<std::string, CliError> {
+auto utf8_from_wide(std::wstring_view wide) -> std::expected<std::string, CliError> {
     if (wide.empty()) {
         return std::string{};
     }
@@ -159,7 +159,7 @@ auto path_from_utf8(const std::string& text) -> std::filesystem::path {
 #endif
 }
 
-auto read_file(const std::string& path, const std::string_view role) -> std::expected<std::string, CliError> {
+auto read_file(const std::string& path, std::string_view role) -> std::expected<std::string, CliError> {
     std::ifstream input(path_from_utf8(path), std::ios::binary);
     if (not input) {
         return std::unexpected(cli_error(
@@ -193,7 +193,7 @@ auto report_path(const ParsedArgs& args) -> std::filesystem::path {
     return path_from_utf8(*args.report_path);
 }
 
-auto run(const ParsedArgs& args, const std::chrono::steady_clock::time_point start) -> int {
+auto run(const ParsedArgs& args, std::chrono::steady_clock::time_point start) -> int {
     if (auto valid = validate_search_params(args.search); not valid.has_value()) {
         print_core_error(valid.error());
         return 1;
@@ -274,7 +274,7 @@ auto run(const ParsedArgs& args, const std::chrono::steady_clock::time_point sta
     return 0;
 }
 
-auto entry_point(int argc, char** argv, const std::chrono::steady_clock::time_point start) -> int {
+auto entry_point(int argc, char** argv, std::chrono::steady_clock::time_point start) -> int {
     std::ios::sync_with_stdio(false);
     try {
         auto parsed = parse_args(argc, argv);

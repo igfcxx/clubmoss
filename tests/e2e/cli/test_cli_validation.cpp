@@ -18,7 +18,7 @@ using namespace clubmoss::testing;
 constexpr auto CONFIG_EXAMPLE = L"examples/minimal/config.toml";
 constexpr auto FEATURES_EXAMPLE = L"examples/minimal/features.toml";
 
-auto has_error_category(const CliResult& result, const std::string_view category) -> bool {
+auto has_error_category(const CliResult& result, std::string_view category) -> bool {
     const std::string prefix = "error: " + std::string{category} + ":";
     return result.exit_code == 1 and result.stderr_text.rfind(prefix, 0) == 0 and result.stdout_text.empty();
 }

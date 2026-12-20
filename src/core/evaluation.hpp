@@ -80,28 +80,28 @@ struct Evaluation {
     uz violation_count{};
     bool feasible{};
 
-    [[nodiscard]] constexpr auto raw_at(const Language language, const MetricId metric) const noexcept -> fp {
+    [[nodiscard]] constexpr auto raw_at(Language language, MetricId metric) const noexcept -> fp {
         return raw_costs[std::to_underlying(language)].at(metric);
     }
 
-    [[nodiscard]] constexpr auto normalized_at(const MetricSlot slot) const noexcept -> const NormalizedValue& {
+    [[nodiscard]] constexpr auto normalized_at(MetricSlot slot) const noexcept -> const NormalizedValue& {
         return normalized[slot.index()];
     }
 
-    [[nodiscard]] constexpr auto normalized_at(const Language language, const MetricId metric) const noexcept
+    [[nodiscard]] constexpr auto normalized_at(Language language, MetricId metric) const noexcept
         -> const NormalizedValue& {
         return normalized_at(MetricSlot{.language = language, .metric = metric});
     }
 
-    [[nodiscard]] constexpr auto contribution_at(const MetricSlot slot) const noexcept -> fp {
+    [[nodiscard]] constexpr auto contribution_at(MetricSlot slot) const noexcept -> fp {
         return contributions[slot.index()];
     }
 
-    [[nodiscard]] constexpr auto contribution_at(const Language language, const MetricId metric) const noexcept -> fp {
+    [[nodiscard]] constexpr auto contribution_at(Language language, MetricId metric) const noexcept -> fp {
         return contribution_at(MetricSlot{.language = language, .metric = metric});
     }
 
-    [[nodiscard]] constexpr auto veto_report(const Language language) const noexcept -> const VetoReport& {
+    [[nodiscard]] constexpr auto veto_report(Language language) const noexcept -> const VetoReport& {
         return vetoes[std::to_underlying(language)];
     }
 

@@ -70,8 +70,8 @@ auto run_success(const std::vector<std::wstring>& cli_arguments, const std::file
 
 auto scalar_keys(
     const std::string& text,
-    const std::string_view header,
-    const std::string_view next_header
+    std::string_view header,
+    std::string_view next_header
 ) -> std::vector<std::string> {
     const std::string marker = "\n" + std::string{header} + "\n";
     const std::size_t header_position = text.find(marker);
@@ -97,7 +97,7 @@ auto scalar_keys(
     return keys;
 }
 
-auto check_stable_section_order(const std::string& text, const std::size_t candidate_count) -> void {
+auto check_stable_section_order(const std::string& text, std::size_t candidate_count) -> void {
     std::size_t cursor = 0;
     expect_in_order(text, cursor, "format_version = 1\n");
     expect_in_order(text, cursor, "\n[inputs]\n");
@@ -125,7 +125,7 @@ auto check_stable_section_order(const std::string& text, const std::size_t candi
     }
 }
 
-auto is_hex_digest(const std::string_view text) -> bool {
+auto is_hex_digest(std::string_view text) -> bool {
     if (text.size() != 64) {
         return false;
     }
@@ -139,12 +139,12 @@ auto is_hex_digest(const std::string_view text) -> bool {
     return true;
 }
 
-auto is_stop_reason(const std::string_view token) -> bool {
+auto is_stop_reason(std::string_view token) -> bool {
     return token == "budget_exhausted" or token == "epoch_stagnation" or token == "restart_stagnation"
            or token == "search_space_exhausted" or token == "time_limit_exceeded" or token == "cancelled";
 }
 
-auto is_finger(const std::string_view token) -> bool {
+auto is_finger(std::string_view token) -> bool {
     return token == "left_pinky" or token == "left_ring" or token == "left_middle" or token == "left_index"
            or token == "left_thumb" or token == "right_thumb" or token == "right_index" or token == "right_middle"
            or token == "right_ring" or token == "right_pinky";
@@ -152,7 +152,7 @@ auto is_finger(const std::string_view token) -> bool {
 
 auto check_language_evaluation(
     const TomlTable& block,
-    const std::string_view language,
+    std::string_view language,
     const std::array<double, 3>& weights
 ) -> double {
     const TomlTable& table = sub_table(block, language);
@@ -226,7 +226,7 @@ auto check_language_evaluation(
     return contribution_sum;
 }
 
-auto language_weights(const TomlTable& root, const std::string_view language) -> std::array<double, 3> {
+auto language_weights(const TomlTable& root, std::string_view language) -> std::array<double, 3> {
     const TomlTable& weights = sub_table(sub_table(root, "config"), "weights");
     const TomlTable& table = sub_table(weights, language);
     return {
@@ -308,9 +308,9 @@ auto check_calibration_section(const TomlTable& root) -> void {
 
 auto check_summary_and_counts(
     const ReportOutput& report,
-    const std::int64_t budget,
-    const std::int64_t requested_k,
-    const std::size_t candidate_count
+    std::int64_t budget,
+    std::int64_t requested_k,
+    std::size_t candidate_count
 ) -> void {
     const TomlTable& summary = sub_table(report.root, "summary");
     CHECK(is_stop_reason(get_string(summary, "stop_reason")));
@@ -467,7 +467,7 @@ auto check_full_config(const TomlTable& root) -> void {
 
 auto make_config_variant(
     const std::filesystem::path& directory,
-    const std::string_view name,
+    std::string_view name,
     const std::string& text
 ) -> std::filesystem::path {
     const std::filesystem::path path = directory / (std::string{name} + ".toml");
@@ -487,7 +487,7 @@ auto make_two_layout_config(const std::filesystem::path& directory) -> std::file
 // Independent token vocabulary used to compare the report against core values.
 // ---------------------------------------------------------------------------
 
-auto stop_reason_token(const StopReason reason) -> std::string_view {
+auto stop_reason_token(StopReason reason) -> std::string_view {
     switch (reason) {
         case StopReason::BudgetExhausted:
             return "budget_exhausted";
@@ -505,7 +505,7 @@ auto stop_reason_token(const StopReason reason) -> std::string_view {
     return {};
 }
 
-auto basis_token(const RangeBasis basis) -> std::string_view {
+auto basis_token(RangeBasis basis) -> std::string_view {
     switch (basis) {
         case RangeBasis::Analytic:
             return "analytic";
@@ -517,15 +517,15 @@ auto basis_token(const RangeBasis basis) -> std::string_view {
     return {};
 }
 
-auto option_source_token(const cli::OptionSource source) -> std::string_view {
+auto option_source_token(cli::OptionSource source) -> std::string_view {
     return source == cli::OptionSource::Default ? "default" : "command-line";
 }
 
-auto language_token(const Language language) -> std::string_view {
+auto language_token(Language language) -> std::string_view {
     return language == Language::Chinese ? "chinese" : "english";
 }
 
-auto metric_token(const MetricId metric) -> std::string_view {
+auto metric_token(MetricId metric) -> std::string_view {
     switch (metric) {
         case MetricId::KeyCost:
             return "key_cost";
@@ -537,7 +537,7 @@ auto metric_token(const MetricId metric) -> std::string_view {
     return {};
 }
 
-auto rule_token(const VetoRule rule) -> std::string_view {
+auto rule_token(VetoRule rule) -> std::string_view {
     switch (rule) {
         case VetoRule::FingerUsage:
             return "finger_usage";
@@ -553,7 +553,7 @@ auto rule_token(const VetoRule rule) -> std::string_view {
     return {};
 }
 
-auto finger_token(const Finger finger) -> std::string_view {
+auto finger_token(Finger finger) -> std::string_view {
     switch (finger) {
         case Finger::LeftPinky:
             return "left_pinky";

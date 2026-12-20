@@ -25,7 +25,7 @@ auto replace_value(std::vector<std::string>& values, const std::string& from, co
 }
 
 auto all_zero_hex(const std::string& text) -> bool {
-    return std::ranges::all_of(text, [](const char c) { return c == '0'; });
+    return std::ranges::all_of(text, [](char c) { return c == '0'; });
 }
 
 } // anonymous namespace

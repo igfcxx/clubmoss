@@ -335,7 +335,7 @@ TEST_SUITE("evaluation") {
 
     TEST_CASE("evaluation rejects malformed calibration ranges") {
         const Problem problem = evaluation_problem();
-        const auto expect_invalid = [&problem](const Calibration& calibration, const MetricSlot expected) {
+        const auto expect_invalid = [&problem](const Calibration& calibration, MetricSlot expected) {
             const auto result = evaluate(problem, calibration, Layout::qwerty());
             REQUIRE_FALSE(result.has_value());
             CHECK_EQ(result.error().category, CoreErrorCategory::CalibrationMismatch);

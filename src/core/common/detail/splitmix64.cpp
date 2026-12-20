@@ -10,14 +10,14 @@ auto mix64(std::uint64_t value) noexcept -> std::uint64_t {
     return value ^ (value >> 31);
 }
 
-SplitMix64::SplitMix64(const std::uint64_t seed) noexcept : state_{seed} {}
+SplitMix64::SplitMix64(std::uint64_t seed) noexcept : state_{seed} {}
 
 auto SplitMix64::next() noexcept -> std::uint64_t {
     state_ += SPLITMIX64_GAMMA;
     return mix64(state_);
 }
 
-auto SplitMix64::below(const uz bound) noexcept -> uz {
+auto SplitMix64::below(uz bound) noexcept -> uz {
     const auto divisor = static_cast<std::uint64_t>(bound);
     const std::uint64_t threshold = (0 - divisor) % divisor;
     for (;;) {

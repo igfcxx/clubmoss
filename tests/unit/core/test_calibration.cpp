@@ -21,7 +21,7 @@ namespace {
 using namespace clubmoss;
 using namespace clubmoss::testing;
 
-auto key_string(const KeyVal value) -> std::string {
+auto key_string(KeyVal value) -> std::string {
     return std::string(1, value.raw());
 }
 
@@ -140,7 +140,7 @@ auto enumerate_layouts(const LayoutPlan& plan) -> std::vector<Layout> {
         values[key.pos.index()] = key.val;
     }
     std::vector<Layout> layouts;
-    const auto visit = [&](auto&& self, const uz zone_index, std::array<KeyVal, KEY_COUNT>& current) -> void {
+    const auto visit = [&](auto&& self, uz zone_index, std::array<KeyVal, KEY_COUNT>& current) -> void {
         if (zone_index == plan.zones().size()) {
             const auto layout = Layout::from_values(current);
             REQUIRE(layout.has_value());
@@ -163,8 +163,8 @@ auto enumerate_layouts(const LayoutPlan& plan) -> std::vector<Layout> {
 
 auto checked_extrema(
     const Problem& problem,
-    const Language language,
-    const MetricId metric
+    Language language,
+    MetricId metric
 ) -> std::pair<fp, fp> {
     fp minimum = std::numeric_limits<fp>::infinity();
     fp maximum = -std::numeric_limits<fp>::infinity();
@@ -180,7 +180,7 @@ auto checked_extrema(
     return {minimum, maximum};
 }
 
-auto slot_index(const Language language, const MetricId metric) -> uz {
+auto slot_index(Language language, MetricId metric) -> uz {
     return MetricSlot{.language = language, .metric = metric}.index();
 }
 

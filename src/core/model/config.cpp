@@ -10,7 +10,7 @@ namespace clubmoss {
 
 namespace {
 
-auto config_error(const CoreErrorCode code, std::string field_path) -> CoreError {
+auto config_error(CoreErrorCode code, std::string field_path) -> CoreError {
     return CoreError{
         .category = CoreErrorCategory::InvalidConfig,
         .code = code,
@@ -18,7 +18,7 @@ auto config_error(const CoreErrorCode code, std::string field_path) -> CoreError
     };
 }
 
-auto checked_non_negative(const fp value, const std::string_view path) -> std::optional<CoreError> {
+auto checked_non_negative(fp value, std::string_view path) -> std::optional<CoreError> {
     if (not std::isfinite(value)) {
         return config_error(CoreErrorCode::NotFinite, std::string{path});
     }

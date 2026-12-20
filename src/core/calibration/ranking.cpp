@@ -16,7 +16,7 @@ namespace clubmoss {
 
 namespace {
 
-auto compare_fp(const fp left, const fp right) noexcept -> int {
+auto compare_fp(fp left, fp right) noexcept -> int {
     if (left < right) {
         return -1;
     }

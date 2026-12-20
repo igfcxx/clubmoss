@@ -23,7 +23,7 @@ namespace clubmoss {
 
 namespace {
 
-auto checked_multiply(const std::uint64_t left, const std::uint64_t right)
+auto checked_multiply(std::uint64_t left, std::uint64_t right)
     -> std::optional<std::uint64_t> {
     if (left != 0 and right > std::numeric_limits<std::uint64_t>::max() / left) {
         return std::nullopt;
@@ -78,7 +78,7 @@ auto enumerate_layouts(const LayoutPlan& plan) -> std::vector<Layout> {
         base[key.pos.index()] = key.val;
     }
 
-    const auto place = [&](this auto&& self, const uz zone_index) -> void {
+    const auto place = [&](this auto&& self, uz zone_index) -> void {
         if (zone_index == plan.zones().size()) {
             layouts.push_back(*Layout::from_values(base));
             return;
@@ -98,7 +98,7 @@ auto enumerate_layouts(const LayoutPlan& plan) -> std::vector<Layout> {
 
 /// Enumerates a small space completely; a large space gets at most `mu` unique random layouts and a
 /// bounded number of attempts, mirroring legacy initialization without unbounded retries.
-auto initial_layouts(const LayoutPlan& plan, const uz mu, detail::SplitMix64& rng) -> std::vector<Layout> {
+auto initial_layouts(const LayoutPlan& plan, uz mu, detail::SplitMix64& rng) -> std::vector<Layout> {
     if (const auto size = legal_space_size(plan); size.has_value() and *size <= mu) {
         return enumerate_layouts(plan);
     }
@@ -150,7 +150,7 @@ auto mutate_layout(const Layout& layout, const LayoutPlan& plan, detail::SplitMi
     return *Layout::from_values(values);
 }
 
-auto search_loss(const Evaluation& evaluation, const fp flaw_penalty) noexcept -> fp {
+auto search_loss(const Evaluation& evaluation, fp flaw_penalty) noexcept -> fp {
     return evaluation.total_score + flaw_penalty * static_cast<fp>(evaluation.violation_count);
 }
 
@@ -162,7 +162,7 @@ auto search_internal_error() -> CoreError {
     };
 }
 
-constexpr auto stop_priority(const StopReason reason) noexcept -> std::uint8_t {
+constexpr auto stop_priority(StopReason reason) noexcept -> std::uint8_t {
     switch (reason) {
         case StopReason::Cancelled:
             return 5;
@@ -229,7 +229,7 @@ auto search(
     ArchiveStats archive_stats;
     std::optional<fp> best_loss;
 
-    const auto emit_progress = [&](const uz reserved) {
+    const auto emit_progress = [&](uz reserved) {
         if (not hooks.progress) {
             return;
         }
@@ -309,7 +309,7 @@ auto search(
     std::optional<fp> run_start_best;
     std::vector<EvaluatedCandidate> parents;
 
-    const auto accept_stop = [&](const StopReason reason) -> void {
+    const auto accept_stop = [&](StopReason reason) -> void {
         if (not stop_reason.has_value() or stop_priority(reason) > stop_priority(*stop_reason)) {
             stop_reason = reason;
         }

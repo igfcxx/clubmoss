@@ -23,13 +23,13 @@ struct DecodedZone {
 };
 
 auto make_layout_error(
-    const CoreErrorCode code,
+    CoreErrorCode code,
     std::string field_path,
-    const std::optional<uz> zone_index = std::nullopt,
-    const std::optional<uz> entry_index = std::nullopt,
-    const std::optional<uz> element_index = std::nullopt,
-    const std::optional<KeyPos> position = std::nullopt,
-    const std::optional<KeyVal> value = std::nullopt
+    std::optional<uz> zone_index = std::nullopt,
+    std::optional<uz> entry_index = std::nullopt,
+    std::optional<uz> element_index = std::nullopt,
+    std::optional<KeyPos> position = std::nullopt,
+    std::optional<KeyVal> value = std::nullopt
 ) -> CoreError {
     return CoreError{
         .category = CoreErrorCategory::InvalidConfig,
@@ -46,24 +46,24 @@ auto make_layout_error(
     };
 }
 
-auto zone_field(const uz zone_index, const std::string_view member) -> std::string {
+auto zone_field(uz zone_index, std::string_view member) -> std::string {
     return "layout.mutable_zones[" + std::to_string(zone_index) + "]." + std::string{member};
 }
 
 auto zone_element_field(
-    const uz zone_index,
-    const std::string_view member,
-    const uz element_index
+    uz zone_index,
+    std::string_view member,
+    uz element_index
 ) -> std::string {
     return "layout.mutable_zones[" + std::to_string(zone_index) + "]." + std::string{member} + "["
            + std::to_string(element_index) + "]";
 }
 
-auto fixed_element_field(const uz entry_index, const std::string_view member) -> std::string {
+auto fixed_element_field(uz entry_index, std::string_view member) -> std::string {
     return "layout.fixed_keys[" + std::to_string(entry_index) + "]." + std::string{member};
 }
 
-auto key_value_ascii_index(const KeyVal value) -> uz {
+auto key_value_ascii_index(KeyVal value) -> uz {
     return static_cast<uz>(static_cast<unsigned char>(value.raw()));
 }
 
@@ -315,7 +315,7 @@ auto LayoutPlan::build(const LayoutDraft& draft) -> std::expected<LayoutPlan, Co
     return plan;
 }
 
-auto LayoutPlan::zone_index_of(const KeyPos pos) const noexcept -> std::optional<uz> {
+auto LayoutPlan::zone_index_of(KeyPos pos) const noexcept -> std::optional<uz> {
     const std::uint8_t zone = zone_of_pos_[pos.index()];
     if (zone == FIXED_SENTINEL) {
         return std::nullopt;

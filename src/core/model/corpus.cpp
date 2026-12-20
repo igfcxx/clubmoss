@@ -13,15 +13,15 @@ namespace clubmoss {
 
 namespace {
 
-auto language_name(const Language language) -> std::string_view {
+auto language_name(Language language) -> std::string_view {
     return language == Language::Chinese ? "chinese" : "english";
 }
 
-auto is_valid_language(const Language language) noexcept -> bool {
+auto is_valid_language(Language language) noexcept -> bool {
     return language == Language::Chinese or language == Language::English;
 }
 
-auto table_name(const CorpusTable table) -> std::string_view {
+auto table_name(CorpusTable table) -> std::string_view {
     switch (table) {
         case CorpusTable::Char:
             return "char_counts";
@@ -35,26 +35,26 @@ auto table_name(const CorpusTable table) -> std::string_view {
     return "char_counts";
 }
 
-auto table_field(const Language language, const CorpusTable table, const std::string_view suffix) -> std::string {
+auto table_field(Language language, CorpusTable table, std::string_view suffix) -> std::string {
     return std::string{language_name(language)} + "." + std::string{table_name(table)} + "."
            + std::string{suffix};
 }
 
 auto entry_field(
-    const Language language,
-    const CorpusTable table,
-    const uz entry_index,
-    const std::string_view suffix
+    Language language,
+    CorpusTable table,
+    uz entry_index,
+    std::string_view suffix
 ) -> std::string {
     return table_field(language, table, "entries[" + std::to_string(entry_index) + "]." + std::string{suffix});
 }
 
 auto sequence_field(
-    const Language language,
-    const CorpusTable table,
-    const uz entry_index,
-    const std::string_view member,
-    const uz element_index
+    Language language,
+    CorpusTable table,
+    uz entry_index,
+    std::string_view member,
+    uz element_index
 ) -> std::string {
     return table_field(
         language,
@@ -65,13 +65,13 @@ auto sequence_field(
 }
 
 auto feature_error(
-    const CoreErrorCode code,
-    const Language language,
-    const CorpusTable table,
+    CoreErrorCode code,
+    Language language,
+    CorpusTable table,
     std::string field_path,
-    const std::optional<uz> entry_index = std::nullopt,
-    const std::optional<uz> element_index = std::nullopt,
-    const std::optional<KeyVal> value = std::nullopt
+    std::optional<uz> entry_index = std::nullopt,
+    std::optional<uz> element_index = std::nullopt,
+    std::optional<KeyVal> value = std::nullopt
 ) -> CoreError {
     return CoreError{
         .category = CoreErrorCategory::InvalidFeatures,
@@ -88,7 +88,7 @@ auto feature_error(
     };
 }
 
-auto add_count(const uz sum, const std::int64_t count) -> std::optional<uz> {
+auto add_count(uz sum, std::int64_t count) -> std::optional<uz> {
     if (count < 0) {
         return std::nullopt;
     }
@@ -105,12 +105,12 @@ struct TotalsCheck {
 };
 
 auto make_totals(
-    const Language language,
-    const CorpusTable table,
-    const std::int64_t total_raw,
-    const std::int64_t retained_raw,
-    const uz sum,
-    const bool character_table
+    Language language,
+    CorpusTable table,
+    std::int64_t total_raw,
+    std::int64_t retained_raw,
+    uz sum,
+    bool character_table
 ) -> TotalsCheck {
     if (total_raw < 0) {
         return TotalsCheck{
@@ -212,13 +212,13 @@ auto ngram_sequence_key(const NgramFreqEntry<N>& entry) -> std::string {
     return key;
 }
 
-auto frequency_of(const uz count, const uz retained) -> fp {
+auto frequency_of(uz count, uz retained) -> fp {
     return static_cast<fp>(count) / static_cast<fp>(retained);
 }
 
 } // anonymous namespace
 
-auto CorpusProfile::build(const Language language, const ProfileDraft& draft)
+auto CorpusProfile::build(Language language, const ProfileDraft& draft)
     -> std::expected<CorpusProfile, CoreError> {
     if (not is_valid_language(language)) {
         return std::unexpected(CoreError{

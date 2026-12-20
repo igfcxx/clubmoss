@@ -23,7 +23,7 @@ namespace clubmoss {
 
 namespace {
 
-auto calibration_error(const CoreErrorCode code, const MetricSlot slot) -> CoreError {
+auto calibration_error(CoreErrorCode code, MetricSlot slot) -> CoreError {
     return CoreError{
         .category = CoreErrorCategory::CalibrationMismatch,
         .code = code,
@@ -71,7 +71,7 @@ auto validate_calibration(const Calibration& calibration) -> std::optional<CoreE
     return std::nullopt;
 }
 
-auto normalize_value(const MetricRange& range, const fp raw, const MetricSlot slot)
+auto normalize_value(const MetricRange& range, fp raw, MetricSlot slot)
     -> std::expected<NormalizedValue, CoreError> {
     if (not std::isfinite(raw)) {
         return std::unexpected(CoreError{
@@ -115,7 +115,7 @@ auto normalize_value(const MetricRange& range, const fp raw, const MetricSlot sl
 }
 
 template <uz N>
-auto top_k_ngrams(const std::span<const NgramFreqEntry<N>> table, const uz k)
+auto top_k_ngrams(std::span<const NgramFreqEntry<N>> table, uz k)
     -> std::vector<const NgramFreqEntry<N>*> {
     std::vector<const NgramFreqEntry<N>*> selected;
     selected.reserve(table.size());
@@ -139,14 +139,14 @@ auto top_k_ngrams(const std::span<const NgramFreqEntry<N>> table, const uz k)
     return selected;
 }
 
-auto exceeds_threshold(const fp actual, const fp threshold) noexcept -> bool {
+auto exceeds_threshold(fp actual, fp threshold) noexcept -> bool {
     return actual > threshold;
 }
 
 auto build_veto_report(
     const Problem& problem,
     const Layout& layout,
-    const Language language,
+    Language language,
     const UsageTotals& usage,
     const RawCosts& raw_costs
 ) -> VetoReport {
@@ -212,7 +212,7 @@ auto build_veto_report(
 
     // Top-k n-gram pain: one entry is one veto even when both trigram segments exceed the threshold.
     const fp allowed_pain_cost = tables.pain_cost_of(limits.allowed_pain_level());
-    const auto record_pain = [&report, allowed_pain_cost](const auto& entry, const fp actual) {
+    const auto record_pain = [&report, allowed_pain_cost](const auto& entry, fp actual) {
         if (exceeds_threshold(actual, allowed_pain_cost)) {
             VetoViolation violation{
                 .rule = VetoRule::NgramPain,
