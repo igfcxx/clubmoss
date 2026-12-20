@@ -5,6 +5,7 @@
 
 #include "core/config.hpp"
 #include "core/corpus.hpp"
+#include "core/metric/detail/_layout_rejection.hpp"
 #include "core/metric/detail/_raw_cost_compute.hpp"
 
 namespace clubmoss {
@@ -84,18 +85,8 @@ auto compute_raw_costs(
     const Layout& layout,
     const Language language
 ) -> std::expected<RawCosts, CoreError> {
-    if (const auto violation = problem.config().layout().check(layout); violation.has_value()) {
-        return std::unexpected(CoreError{
-            .category = CoreErrorCategory::InvalidLayout,
-            .code = CoreErrorCode::LayoutNotAccepted,
-            .context =
-                ErrorContext{
-                    .field_path = "layout",
-                    .zone_index = violation->zone_index,
-                    .position = violation->position,
-                    .value = violation->value,
-                },
-        });
+    if (auto rejection = detail::layout_rejection(problem.config().layout(), layout); rejection.has_value()) {
+        return std::unexpected(std::move(*rejection));
     }
 
     const Config& config = problem.config();

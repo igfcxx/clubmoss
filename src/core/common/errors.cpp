@@ -90,6 +90,8 @@ auto to_string(CoreErrorCode code) -> std::string_view {
             return "internal_invariant_violation";
         case CoreErrorCode::LanguageSlotMismatch:
             return "language_slot_mismatch";
+        case CoreErrorCode::CalibrationDomainMismatch:
+            return "calibration_domain_mismatch";
     }
     return "internal_invariant_violation";
 }
