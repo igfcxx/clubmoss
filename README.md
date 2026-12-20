@@ -37,6 +37,7 @@ xmake run unit_tests_core
 xmake run e2e_tests_cli
 xmake run clubmoss -- --help
 xmake run clubmoss -- --config examples/minimal/config.toml --features examples/minimal/features.toml --report build/report.toml
+xmake run clubmoss -- --config examples/real-bilingual/config.toml --features examples/real-bilingual/features.toml --report build/real-report.toml --budget 64 --top-k 3
 ```
 
 Use `xmake f -c -m release -y` for a release build. Targets are:
@@ -139,10 +140,11 @@ identity fields; the rest of the report is identical apart from timings.
 
 Each source is `"default"` when the option was omitted or `"command-line"` when the option was
 present on the command line, even if the supplied value equals the default. `time_limit_ms = 0`
-means unlimited because a supplied time limit must be positive. A `seed` in `0..INT64_MAX` is a
-TOML integer; larger `uint64` seeds are emitted as TOML decimal strings so the complete range is
-preserved without overflowing TOML's signed 64-bit integers. Consumers of `seed` should accept
-either representation.
+means unlimited because a supplied time limit must be positive. `seed` is **always** a TOML
+decimal string, for example `seed = "0"`, `seed = "42"`, or
+`seed = "18446744073709551615"`. This keeps the schema type stable across the whole `uint64`
+range without overflowing TOML's signed 64-bit integers. The `[calibration].seed` policy constant
+is a separate always-integer field.
 
 A supplied `--time-limit-ms` is wired to `RunHooks::monotonic_clock_ms` using a steady clock in
 milliseconds. The CLI does not supply progress or cancellation hooks.
@@ -187,18 +189,30 @@ Main-search evaluations and archive accounting are related by
 | `search_ms` | `RunStats` search-core duration |
 | `ranking_finalization_ms` | `RunStats` ranking/finalization duration |
 | `total_ms` | `RunStats` whole-run duration |
-| `cli_elapsed_ms` | CLI end-to-end elapsed time |
+| `cli_elapsed_ms` | CLI elapsed from process entry through complete report body temp write and first flush; excludes the publication tail described below |
 
 All are non-negative milliseconds as TOML floats. The first six values are copied from
-`RunResult::stats()` and are observation-only. `cli_elapsed_ms` starts on entering the CLI command
-(before argument parsing) and is sampled after the complete report body, including the temp-file
-write and first flush, has finished. It therefore includes argument parsing, search-parameter
-validation, reading and decoding inputs, SHA-256 computation, the core run, report serialization,
-and temp-file creation/write/flush. It excludes formatting and writing the elapsed field itself,
-the second flush/close, and the final atomic rename. The field is reserved as a fixed-width,
-right-aligned 32-byte TOML float (three decimal places; scientific notation only as an extreme
-duration fallback) and patched in the temp file at the recorded byte offset before the atomic
-replace.
+`RunResult::stats()` and are observation-only.
+
+`cli_elapsed_ms` starts at process entry, at the top of `wmain` on Windows or `main` elsewhere,
+before wide-to-UTF-8 argv conversion and argument parsing. It is sampled once the complete report
+body has been serialized, written to the temp file, and flushed for the first time. The included
+stages are therefore: process entry; wide argv to UTF-8 conversion (Windows); argument parsing;
+search-parameter validation; config and features reads; SHA-256 computation; TOML parse/decode;
+the single core `run` (validation/problem construction, calibration, QWERTY baseline, search, and
+ranking/finalization); report serialization; and temp-file creation, complete body write, and first
+flush. Excluded because they occur after the sample are: formatting and patching the fixed-width
+elapsed field itself, the final flush, closing the temp file, the atomic replace/rename (including
+write-through), and process teardown.
+
+**Lead-approved acceptance clarification (2026-12-20, self-measurement circularity):** this
+embedded report field is not claimed to include any of that publication tail. An embedded elapsed
+value cannot observe the final write of its own value without leaving another tail unmeasured, so
+ticket 08's external process wall clock is the authoritative full end-to-end measurement. The
+acceptance boundary above is the agreed definition of `cli_elapsed_ms`. The field is reserved as a
+fixed-width, right-aligned 32-byte TOML float (three decimal places; scientific notation only as
+an extreme duration fallback) and patched in the temp file at the recorded byte offset before the
+atomic replace.
 
 Timing values are expected to differ between runs. They are excluded from the reproducibility
 comparison below.
@@ -326,18 +340,29 @@ arrangement as `[baseline]` — `layout`, `feasible`, `total_score`, `violation_
   deterministic layout and trailing-comma-free scalar arrays; inline tables stay on one line.
   There are no comments.
 - For the same input bytes, configuration, search options, and seed, repeated runs produce the
-  same report text except for the `[timings]` fields (`cli_elapsed_ms` always differs, and stage
+  same report text except for the `[timings]` fields (`cli_elapsed_ms` normally differs, and stage
   durations are observations). Candidate order, scores, calibration values, counts, and stop reason
   are identical. Tests compare full report text with timing lines removed. Input path/digest fields
   also differ when the raw file identity differs; canonical-equivalent feature TOML files produce
   identical reports after removing `[timings]` and the two feature identity lines.
 - A supplied time limit can make stopping depend on machine timing; that is the purpose of the
   option. Reproducibility claims apply to runs with the same stopping outcome.
+- Value-dependent shapes are limited to documented optional-field absence; there are no
+  value-dependent TOML types. `[summary].best_loss` is a float when present and omitted when the
+  core reports no best loss; `[baseline].rank` is an integer when the baseline is feasible and
+  omitted when it is infeasible; and the top-level `candidates` array along with every
+  `[[candidates]]` table is omitted when there are zero feasible candidates. All other fields are
+  always present with one fixed TOML type.
 
 ## Feature file
 
 Both files start with the top-level integer `format_version = 1`. A complete valid pair of files is
 in [`examples/minimal`](examples/minimal); its values are illustrative, not a production tuning.
+A second, real-derived bilingual count fixture lives in
+[`examples/real-bilingual`](examples/real-bilingual); its
+[provenance README](examples/real-bilingual/README.md) records exact source paths and SHA-256
+hashes, the legacy-to-new conversion rule, `top_n = 256`, count totals, and the unresolved
+data-rights status.
 
 ```toml
 format_version = 1
@@ -567,15 +592,26 @@ prescribed field for the minimal bilingual example; effective search options and
 run with zero feasible candidates; an enumerable space with fewer than K feasible layouts and only
 the actual candidates reported, with `search_space_exhausted`; a run with a supplied time limit;
 full-report reproducibility apart from timing fields; canonical-equivalent feature TOML input
-forms; UTF-8/Unicode input and report paths; the large-seed string representation; and a test-only
-in-process oracle that runs `clubmoss::run` on the same inputs and compares the report field by
-field with the public `RunResult` (excluding only stage durations measured in the separate CLI
-process).
+forms; UTF-8/Unicode input and report paths; the always-string seed representation across the
+`uint64` range; and a test-only in-process oracle that runs `clubmoss::run` on the same inputs and
+compares the report field by field with the public `RunResult` (excluding only stage durations
+measured in the separate CLI process).
+
+The real-derived fixture in `examples/real-bilingual` is also exercised by the black-box CLI
+suite. With its deterministic relaxed-limit configuration and `--seed 0 --budget 64 --top-k 3`,
+the test reads the generated report and checks input digests, stable section order, effective
+search values and sources, the exact summary/counts, six-slot calibration, a feasible QWERTY
+baseline at rank 4 with finite real-count raw costs, three feasible ranked candidates with the
+expected total scores, and field-for-field equality with an in-process `clubmoss::run` of the same
+fixture. The fixture provenance, including source hashes and the unresolved rights status, is in
+[`examples/real-bilingual/README.md`](examples/real-bilingual/README.md).
 
 `examples/minimal` is a small synthetic bilingual fixture ("NI HAO"/"HELLO") used as a stable
-smoke-and-contract example, not a production tuning. A real bilingual feature sample end-to-end
-run and performance evidence are follow-up ticket 08 scope; the report format and `run` pipeline
-here are the interface they use. The CLI has no cancellation or progress option, so the `cancelled`
-stop-reason token is part of the stable mapping but is not reachable through this CLI. A
-black-box trigger for the `internal-error` catch-all is intentionally not part of the test suite;
-unexpected exceptions and report-document invariant failures use that category.
+smoke-and-contract example, not a production tuning. `examples/real-bilingual` is derived from
+local legacy cache payloads for real-count acceptance coverage; its data rights remain unresolved
+and it is for local research/validation use only (see its provenance README). Performance evidence
+remains follow-up ticket 08 scope and can reuse this fixture. The CLI has no cancellation or
+progress option, so the `cancelled` stop-reason token is part of the stable mapping but is not
+reachable through this CLI. A black-box trigger for the `internal-error` catch-all is intentionally
+not part of the test suite; unexpected exceptions and report-document invariant failures use that
+category.
