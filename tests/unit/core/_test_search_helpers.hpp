@@ -142,8 +142,8 @@ inline auto two_zone_config() -> ConfigDraft {
     config.limits.top_k_ngrams = 10;
     config.engine = EngineConfigDraft{
         .population_size = 16,
-        .max_epochs = 5,
-        .epoch_stagnation_limit = 2,
+        .max_epochs = 1000,
+        .epoch_stagnation_limit = 1000,
         .max_restarts = 0,
     };
     return config;

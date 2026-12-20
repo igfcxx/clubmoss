@@ -107,7 +107,7 @@ TEST_SUITE("search") {
     }
 
     TEST_CASE("search is repeatable and leaves the frozen calibration untouched") {
-        const Problem problem = problem_for(evaluation_features(), two_layout_config());
+        const Problem problem = problem_for(evaluation_features(), evaluation_config());
         const Calibration calibration = evaluation_calibration(problem);
         const Calibration before = calibration;
         const SearchParams params = make_search_params(24, 3, 7, 0.25);
@@ -178,14 +178,14 @@ TEST_SUITE("search") {
             const SearchOutcome outcome = search_with(problem, calibration, params);
             const SearchSummary& summary = outcome.summary;
 
-            CHECK_EQ(summary.evaluations_used, 16uz);
-            CHECK(summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(summary.evaluations_used, 2uz);
+            CHECK(summary.stop_reason == StopReason::SearchSpaceExhausted);
             CHECK_EQ(outcome.archive.size(), 2uz);
             CHECK_EQ(summary.archive_stats.inserted_count, 2uz);
-            CHECK_EQ(summary.archive_stats.duplicate_count, 14uz);
+            CHECK_EQ(summary.archive_stats.duplicate_count, 0uz);
             CHECK_EQ(summary.archive_stats.evicted_count, 0uz);
             CHECK(summary.archive_stats.truncated == false);
-            CHECK_EQ(summary.epochs, 7uz);
+            CHECK_EQ(summary.epochs, 0uz);
 
             CHECK_EQ(outcome.feasible_top_k.size(), 2uz);
             CHECK_LT(outcome.feasible_top_k.size(), params.top_k);
@@ -238,10 +238,10 @@ TEST_SUITE("search") {
             const SearchSummary& summary = outcome.summary;
 
             CHECK_EQ(outcome.archive.size(), 2uz);
-            CHECK_EQ(summary.evaluations_used, 10uz);
-            CHECK_EQ(summary.epochs, 4uz);
+            CHECK_EQ(summary.evaluations_used, 2uz);
+            CHECK_EQ(summary.epochs, 0uz);
             CHECK_EQ(summary.archive_stats.inserted_count, 2uz);
-            CHECK_EQ(summary.archive_stats.duplicate_count, 8uz);
+            CHECK_EQ(summary.archive_stats.duplicate_count, 0uz);
             CHECK_EQ(outcome.feasible_top_k, feasible_only);
             REQUIRE_EQ(outcome.feasible_top_k.size(), 1uz);
             CHECK(outcome.feasible_top_k.front().evaluation.feasible);
@@ -262,19 +262,38 @@ TEST_SUITE("search") {
             return not candidate.evaluation.feasible;
         }));
 
-        for (const uz budget : {1uz, 8uz}) {
-            CAPTURE(budget);
-            const SearchParams params = make_search_params(budget, 3, 0, 0.5);
+        {
+            const SearchParams params = make_search_params(1, 3, 0, 0.5);
             const SearchOutcome outcome = search_with(problem, calibration, params);
             const SearchSummary& summary = outcome.summary;
 
             CHECK(outcome.feasible_top_k.empty());
             CHECK(summary.stop_reason == StopReason::BudgetExhausted);
-            CHECK_EQ(summary.evaluations_used, budget);
-            CHECK_EQ(summary.epochs, budget - 1uz);
-            CHECK_EQ(outcome.archive.size(), std::min(budget, 2uz));
-            CHECK_EQ(summary.archive_stats.inserted_count, outcome.archive.size());
-            CHECK_EQ(summary.archive_stats.duplicate_count, budget - outcome.archive.size());
+            CHECK_EQ(summary.evaluations_used, 1uz);
+            CHECK_EQ(summary.epochs, 0uz);
+            CHECK_EQ(outcome.archive.size(), 1uz);
+            CHECK_EQ(summary.archive_stats.inserted_count, 1uz);
+            CHECK_EQ(summary.archive_stats.duplicate_count, 0uz);
+            CHECK(summary.best_loss.has_value());
+            CHECK_EQ(*summary.best_loss, doctest::Approx(expected_best_loss(outcome.archive, params.flaw_penalty)));
+            CHECK(std::ranges::all_of(outcome.archive, [](const EvaluatedCandidate& candidate) {
+                return not candidate.evaluation.feasible;
+            }));
+            check_archive_matches_direct_evaluation(problem, calibration, outcome.archive);
+        }
+
+        {
+            const SearchParams params = make_search_params(8, 3, 0, 0.5);
+            const SearchOutcome outcome = search_with(problem, calibration, params);
+            const SearchSummary& summary = outcome.summary;
+
+            CHECK(outcome.feasible_top_k.empty());
+            CHECK(summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(summary.evaluations_used, 2uz);
+            CHECK_EQ(summary.epochs, 1uz);
+            CHECK_EQ(outcome.archive.size(), 2uz);
+            CHECK_EQ(summary.archive_stats.inserted_count, 2uz);
+            CHECK_EQ(summary.archive_stats.duplicate_count, 0uz);
             CHECK(summary.best_loss.has_value());
             CHECK_EQ(*summary.best_loss, doctest::Approx(expected_best_loss(outcome.archive, params.flaw_penalty)));
             CHECK(std::ranges::all_of(outcome.archive, [](const EvaluatedCandidate& candidate) {
@@ -297,13 +316,13 @@ TEST_SUITE("search") {
 
         // Seed 2 makes the first funded layout the infeasible A-on-right-index placement.
         const SearchOutcome outcome = search_with(problem, calibration, make_search_params(4, 3, 2, 0.01));
-        CHECK_EQ(outcome.summary.evaluations_used, 4uz);
-        CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(outcome.summary.evaluations_used, 2uz);
+        CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
         REQUIRE_EQ(outcome.archive.size(), 2uz);
         CHECK(outcome.archive.front().evaluation.feasible == false);
         CHECK(outcome.archive.back().evaluation.feasible == true);
         CHECK_EQ(outcome.feasible_top_k, feasible_only);
-        CHECK_GT(outcome.summary.epochs, 0uz);
+        CHECK_EQ(outcome.summary.epochs, 1uz);
     }
 
     TEST_CASE("feasible top-k is the ranked feasible prefix of the archived evaluations") {
@@ -320,19 +339,22 @@ TEST_SUITE("search") {
         const std::vector<EvaluatedCandidate> expected = ranked_feasible(all, params.top_k);
         REQUIRE_EQ(expected.size(), 3uz);
 
-        CHECK_EQ(outcome.summary.evaluations_used, 12uz);
-        CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
-        CHECK_EQ(outcome.summary.epochs, 1uz);
+        CHECK_EQ(outcome.summary.evaluations_used, 6uz);
+        CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+        CHECK_EQ(outcome.summary.epochs, 0uz);
         CHECK_EQ(outcome.archive.size(), 6uz);
         CHECK_EQ(outcome.summary.archive_stats.inserted_count, 6uz);
-        CHECK_EQ(outcome.summary.archive_stats.duplicate_count, 6uz);
+        CHECK_EQ(outcome.summary.archive_stats.duplicate_count, 0uz);
         CHECK_EQ(outcome.feasible_top_k, expected);
         CHECK_EQ(outcome.feasible_top_k, expected_top_k(outcome, params.top_k));
         check_archive_matches_direct_evaluation(problem, calibration, outcome.archive);
     }
 
     TEST_CASE("flaw penalty steers selection without entering archived candidate scores") {
-        const Problem problem = problem_for(evaluation_features(), penalty_sensitive_config());
+        ConfigDraft config = penalty_sensitive_config();
+        config.engine.max_epochs = 1000;
+        config.engine.epoch_stagnation_limit = 1000;
+        const Problem problem = problem_for(evaluation_features(), config);
         const Calibration calibration = evaluation_calibration(problem);
         const SearchOutcome no_penalty = search_with(problem, calibration, make_search_params(200, 3, 0, 0.0));
         const SearchOutcome heavy_penalty =
