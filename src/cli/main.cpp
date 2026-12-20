@@ -1,20 +1,34 @@
+#include <chrono>
 #include <cstdint>
 #include <exception>
 #include <expected>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 #include "cli/args/args.hpp"
 #include "cli/errors.hpp"
 #include "cli/io/decoders.hpp"
 #include "cli/io/toml.hpp"
+#include "cli/report/report.hpp"
 #include "core/digest.hpp"
 #include "core/errors.hpp"
-#include "core/problem.hpp"
+#include "core/run.hpp"
 #include "core/search.hpp"
 
 namespace {
@@ -76,8 +90,77 @@ auto print_core_error(const CoreError& error) -> void {
     std::cerr << "error: " << to_string(error.category) << ": " << describe_core_error(error) << "\n";
 }
 
+auto print_internal_error(const std::string_view detail) -> void {
+    std::cerr << "error: internal-error: " << detail << "\n";
+}
+
+#ifdef _WIN32
+
+auto utf8_from_wide(const std::wstring_view wide) -> std::expected<std::string, CliError> {
+    if (wide.empty()) {
+        return std::string{};
+    }
+    if (wide.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return std::unexpected(cli_error("invalid-arguments", "command-line argument is too long"));
+    }
+    const int wide_length = static_cast<int>(wide.size());
+    const int length = WideCharToMultiByte(
+        CP_UTF8,
+        WC_ERR_INVALID_CHARS,
+        wide.data(),
+        wide_length,
+        nullptr,
+        0,
+        nullptr,
+        nullptr
+    );
+    if (length <= 0) {
+        return std::unexpected(cli_error("invalid-arguments", "command-line argument is not valid Unicode"));
+    }
+    std::string utf8(static_cast<std::size_t>(length), '\0');
+    if (WideCharToMultiByte(
+            CP_UTF8,
+            WC_ERR_INVALID_CHARS,
+            wide.data(),
+            wide_length,
+            utf8.data(),
+            length,
+            nullptr,
+            nullptr
+        ) != length) {
+        return std::unexpected(cli_error("invalid-arguments", "command-line argument is not valid Unicode"));
+    }
+    return utf8;
+}
+
+#endif
+
+/// Converts a UTF-8 CLI path (as recorded in the report) into a native filesystem path.
+auto path_from_utf8(const std::string& text) -> std::filesystem::path {
+#ifdef _WIN32
+    if (text.empty()) {
+        return {};
+    }
+    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        throw std::runtime_error("path argument is too long");
+    }
+    const int utf8_length = static_cast<int>(text.size());
+    const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), utf8_length, nullptr, 0);
+    if (length <= 0) {
+        throw std::runtime_error("path argument is not valid UTF-8");
+    }
+    std::wstring wide(static_cast<std::size_t>(length), L'\0');
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), utf8_length, wide.data(), length) != length) {
+        throw std::runtime_error("path argument is not valid UTF-8");
+    }
+    return std::filesystem::path{wide};
+#else
+    return std::filesystem::path{text};
+#endif
+}
+
 auto read_file(const std::string& path, const std::string_view role) -> std::expected<std::string, CliError> {
-    std::ifstream input(path, std::ios::binary);
+    std::ifstream input(path_from_utf8(path), std::ios::binary);
     if (not input) {
         return std::unexpected(cli_error(
             "input-unreadable",
@@ -95,7 +178,22 @@ auto read_file(const std::string& path, const std::string_view role) -> std::exp
     return contents.str();
 }
 
-auto run(const ParsedArgs& args) -> int {
+auto make_search_hooks(const SearchParams& params) -> RunHooks {
+    RunHooks hooks{};
+    if (params.time_limit_ms.has_value()) {
+        hooks.monotonic_clock_ms = []() -> fp {
+            const auto elapsed = std::chrono::steady_clock::now().time_since_epoch();
+            return std::chrono::duration_cast<std::chrono::duration<fp, std::milli>>(elapsed).count();
+        };
+    }
+    return hooks;
+}
+
+auto report_path(const ParsedArgs& args) -> std::filesystem::path {
+    return path_from_utf8(*args.report_path);
+}
+
+auto run(const ParsedArgs& args, const std::chrono::steady_clock::time_point start) -> int {
     if (auto valid = validate_search_params(args.search); not valid.has_value()) {
         print_core_error(valid.error());
         return 1;
@@ -149,24 +247,37 @@ auto run(const ParsedArgs& args) -> int {
         return 1;
     }
 
-    auto problem = build_problem(*features_draft, *config_draft);
-    if (not problem.has_value()) {
-        print_core_error(problem.error());
+    RunRequest request{
+        .features = std::move(*features_draft),
+        .config = std::move(*config_draft),
+        .params = args.search,
+    };
+    auto result = clubmoss::run(request, make_search_hooks(request.params));
+    if (not result.has_value()) {
+        print_core_error(result.error());
         return 1;
     }
 
-    std::cout << "validation: ok\n";
-    std::cout << "config_sha256: " << config_digest.to_hex() << "\n";
-    std::cout << "features_sha256: " << features_digest.to_hex() << "\n";
-    std::cout << "calibration_domain_id: " << problem->calibration_domain_id().to_hex() << "\n";
+    ReportContext context{
+        .config_path = config_path,
+        .features_path = features_path,
+        .config_sha256 = config_digest,
+        .features_sha256 = features_digest,
+        .sources = args.sources,
+    };
+    const ReportDocument document = build_report(*result, context);
+    auto written = write_report_atomically(report_path(args), document, start);
+    if (not written.has_value()) {
+        print_cli_error(written.error());
+        return 1;
+    }
     return 0;
 }
 
-} // anonymous namespace
-
-auto main(int argc, char** argv) -> int {
+auto entry_point(int argc, char** argv) -> int {
     std::ios::sync_with_stdio(false);
     try {
+        const auto start = std::chrono::steady_clock::now();
         auto parsed = parse_args(argc, argv);
         if (not parsed.has_value()) {
             print_cli_error(parsed.error());
@@ -176,12 +287,52 @@ auto main(int argc, char** argv) -> int {
             std::cout << help_text();
             return 0;
         }
-        return run(*parsed);
+        return run(*parsed, start);
     } catch (const std::exception& exception) {
-        std::cerr << "error: internal-error: " << exception.what() << "\n";
+        print_internal_error(exception.what());
         return 1;
     } catch (...) {
-        std::cerr << "error: internal-error: unknown exception\n";
+        print_internal_error("unknown exception");
         return 1;
     }
 }
+
+} // anonymous namespace
+
+#ifdef _WIN32
+
+auto wmain(int argc, wchar_t** argv) -> int {
+    try {
+        std::vector<std::string> arguments;
+        arguments.reserve(argc > 0 ? static_cast<std::size_t>(argc) : 0);
+        for (int index = 0; index < argc; ++index) {
+            const wchar_t* wide = argv[index] != nullptr ? argv[index] : L"";
+            auto converted = utf8_from_wide(wide);
+            if (not converted.has_value()) {
+                print_cli_error(converted.error());
+                return 1;
+            }
+            arguments.push_back(std::move(*converted));
+        }
+        std::vector<char*> pointers;
+        pointers.reserve(arguments.size());
+        for (std::string& argument : arguments) {
+            pointers.push_back(argument.data());
+        }
+        return entry_point(static_cast<int>(pointers.size()), pointers.data());
+    } catch (const std::exception& exception) {
+        print_internal_error(exception.what());
+        return 1;
+    } catch (...) {
+        print_internal_error("unknown exception");
+        return 1;
+    }
+}
+
+#else
+
+auto main(int argc, char** argv) -> int {
+    return entry_point(argc, argv);
+}
+
+#endif

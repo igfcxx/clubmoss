@@ -128,12 +128,16 @@ auto parse_args(const int argc, char** argv) -> std::expected<ParsedArgs, CliErr
             }
             if (name == "--seed") {
                 parsed.search.seed = *number;
+                parsed.sources.seed = OptionSource::CommandLine;
             } else if (name == "--budget") {
                 parsed.search.evaluation_budget = static_cast<uz>(*number);
+                parsed.sources.evaluation_budget = OptionSource::CommandLine;
             } else if (name == "--top-k") {
                 parsed.search.top_k = static_cast<uz>(*number);
+                parsed.sources.top_k = OptionSource::CommandLine;
             } else {
                 parsed.search.time_limit_ms = *number;
+                parsed.sources.time_limit_ms = OptionSource::CommandLine;
             }
             continue;
         }
@@ -148,6 +152,7 @@ auto parse_args(const int argc, char** argv) -> std::expected<ParsedArgs, CliErr
                 return std::unexpected(std::move(real.error()));
             }
             parsed.search.flaw_penalty = *real;
+            parsed.sources.flaw_penalty = OptionSource::CommandLine;
             continue;
         }
 
@@ -163,30 +168,34 @@ auto parse_args(const int argc, char** argv) -> std::expected<ParsedArgs, CliErr
     if (not parsed.features_path.has_value()) {
         return std::unexpected(invalid_arguments("missing required option '--features'"));
     }
+    if (not parsed.report_path.has_value()) {
+        return std::unexpected(invalid_arguments("missing required option '--report'"));
+    }
     return parsed;
 }
 
 auto help_text() -> std::string_view {
-    return "Clubmoss - validate bilingual corpus features and layout configuration\n"
+    return "Clubmoss - search bilingual full-Pinyin keyboard layouts and write a TOML report\n"
            "\n"
            "Usage:\n"
-           "  clubmoss --config <path> --features <path> [options]\n"
+           "  clubmoss --config <path> --features <path> --report <path> [options]\n"
            "\n"
            "Required:\n"
            "  --config <path>        Configuration TOML file\n"
            "  --features <path>      Bilingual feature TOML file\n"
+           "  --report <path>        Report TOML destination, written atomically after a successful run\n"
            "\n"
            "Options:\n"
            "  -h, --help             Show this help and exit\n"
-           "  --report <path>        Reserved report path for the run command; not written here\n"
            "  --seed <uint64>        Search seed (default: 0)\n"
            "  --budget <uint64>      Evaluation budget (default: 4800)\n"
            "  --top-k <uint64>       Requested feasible layout count (default: 5)\n"
            "  --flaw-penalty <real>  Veto penalty used by search selection (default: 0.01)\n"
            "  --time-limit-ms <uint64>  Optional time limit in milliseconds (default: unlimited)\n"
            "\n"
-           "This milestone validates inputs and prints their content identities. It does not run\n"
-           "calibration or search and does not write a report.\n";
+           "Exit status is 0 for every completed run, including zero feasible candidates or fewer\n"
+           "than K feasible candidates, and 1 for every failure. A successful run writes only the\n"
+           "report; standard output stays empty.\n";
 }
 
 } // namespace clubmoss::cli
