@@ -185,19 +185,6 @@ auto EngineConfig::build(const EngineConfigDraft& draft) -> std::expected<Engine
     return engine;
 }
 
-Config::Config(
-    LayoutPlan layout,
-    MetricParameters metric,
-    VetoLimits limits,
-    MetricWeights weights,
-    EngineConfig engine
-) noexcept
-    : layout_{std::move(layout)},
-      metric_{std::move(metric)},
-      limits_{std::move(limits)},
-      weights_{std::move(weights)},
-      engine_{std::move(engine)} {}
-
 auto Config::build(const ConfigDraft& draft) -> std::expected<Config, CoreError> {
     auto layout = LayoutPlan::build(draft.layout);
     if (not layout.has_value()) {
@@ -228,8 +215,21 @@ auto Config::build(const ConfigDraft& draft) -> std::expected<Config, CoreError>
     };
 }
 
+Config::Config(
+    LayoutPlan layout,
+    MetricParameters metric,
+    VetoLimits limits,
+    MetricWeights weights,
+    EngineConfig engine
+) noexcept
+    : layout_{std::move(layout)},
+      metric_{std::move(metric)},
+      limits_{std::move(limits)},
+      weights_{std::move(weights)},
+      engine_{std::move(engine)} {}
+
 auto build_config(const ConfigDraft& draft) -> std::expected<Config, CoreError> {
     return Config::build(draft);
 }
 
-} // namespace clubmoss
+}

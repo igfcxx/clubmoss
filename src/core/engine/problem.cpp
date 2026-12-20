@@ -190,17 +190,6 @@ auto compute_calibration_domain_id(
     return CalibrationDomainId{.value = sha256(writer.data())};
 }
 
-Problem::Problem(
-    Config config,
-    BilingualCorpus corpus,
-    MetricTables tables,
-    CalibrationDomainId calibration_domain_id
-) noexcept
-    : config_{std::move(config)},
-      corpus_{std::move(corpus)},
-      tables_{std::move(tables)},
-      calibration_domain_id_{calibration_domain_id} {}
-
 auto Problem::build(const BilingualFeatures& features, const ConfigDraft& config_draft)
     -> std::expected<Problem, CoreError> {
     auto chinese = CorpusProfile::build(Language::Chinese, features.chinese);
@@ -248,9 +237,20 @@ auto Problem::build(const BilingualFeatures& features, const ConfigDraft& config
     };
 }
 
+Problem::Problem(
+    Config config,
+    BilingualCorpus corpus,
+    MetricTables tables,
+    CalibrationDomainId calibration_domain_id
+) noexcept
+    : config_{std::move(config)},
+      corpus_{std::move(corpus)},
+      tables_{std::move(tables)},
+      calibration_domain_id_{calibration_domain_id} {}
+
 auto build_problem(const BilingualFeatures& features, const ConfigDraft& config)
     -> std::expected<Problem, CoreError> {
     return Problem::build(features, config);
 }
 
-} // namespace clubmoss
+}
