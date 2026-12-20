@@ -73,6 +73,23 @@ auto mixed_config(
     );
 }
 
+/// A four-key zone permutes A, B and C (with their distinct frequencies and geometry) plus one
+/// zero-frequency key, giving a 24-layout space with many distinct search losses.
+auto varied_config(
+    const uz population_size,
+    const uz max_epochs,
+    const uz epoch_stagnation_limit,
+    const uz max_restarts
+) -> ConfigDraft {
+    return control_config(
+        {{0, 10, 22, 24}},
+        population_size,
+        max_epochs,
+        epoch_stagnation_limit,
+        max_restarts
+    );
+}
+
 struct SteppingClock {
     fp current{};
     fp step{};
@@ -108,7 +125,7 @@ struct ScriptedCancel {
     auto hook() -> std::function<bool()> {
         return [this]() -> bool {
             ++calls;
-            return calls == trigger_call;
+            return trigger_call != 0 and calls >= trigger_call;
         };
     }
 };
@@ -354,7 +371,7 @@ TEST_SUITE("search-controls") {
     }
 
     TEST_CASE("a restarted search classifies its final run by strict archive-best improvement") {
-        const Problem problem = problem_for(evaluation_features(), mixed_config(2, 1, 5, 1));
+        const Problem problem = problem_for(evaluation_features(), varied_config(2, 1, 5, 1));
         const Calibration calibration = evaluation_calibration(problem);
         bool saw_epoch_stagnation = false;
         bool saw_restart_stagnation = false;
@@ -475,6 +492,14 @@ TEST_SUITE("search-controls") {
             CHECK_EQ(clock.calls, 6uz);
             CHECK_EQ(outcome.archive.size(), 2uz);
             check_outcome_accounting(problem, calibration, params, outcome);
+
+            SteppingClock repeated_clock{.current = 0.0, .step = 25.0};
+            RunHooks repeated_hooks;
+            repeated_hooks.monotonic_clock_ms = repeated_clock.hook();
+            const SearchOutcome repeated =
+                require_search(problem, calibration, params, repeated_hooks);
+            CHECK(repeated == outcome);
+            CHECK_EQ(repeated_clock.calls, clock.calls);
         }
 
         {
@@ -493,6 +518,23 @@ TEST_SUITE("search-controls") {
             CHECK(outcome.archive.empty());
             CHECK(outcome.feasible_top_k.empty());
             CHECK_FALSE(outcome.summary.best_loss.has_value());
+            check_outcome_accounting(problem, calibration, params, outcome);
+        }
+
+        {
+            SteppingClock clock{.current = 0.0, .step = 25.0};
+            SearchParams params = make_search_params(1000);
+            params.time_limit_ms = 175;
+            RunHooks hooks;
+            hooks.monotonic_clock_ms = clock.hook();
+            const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
+
+            CHECK(outcome.summary.stop_reason == StopReason::TimeLimitExceeded);
+            CHECK_EQ(outcome.summary.evaluations_used, 4uz);
+            CHECK_EQ(outcome.summary.epochs, 1uz);
+            CHECK_EQ(outcome.summary.restarts, 0uz);
+            CHECK_EQ(clock.calls, 9uz);
+            CHECK_EQ(outcome.archive.size(), 4uz);
             check_outcome_accounting(problem, calibration, params, outcome);
         }
     }
@@ -563,6 +605,42 @@ TEST_SUITE("search-controls") {
         check_outcome_accounting(problem, calibration, params, outcome);
     }
 
+    TEST_CASE("control stops take precedence over budget exhaustion at the same checkpoint") {
+        const Problem problem = problem_for(evaluation_features(), two_layout_config());
+        const Calibration calibration = evaluation_calibration(problem);
+        const SearchParams params = make_search_params(2, 3);
+
+        {
+            ScriptedClock clock{.readings = {0.0, 10.0, 20.0, 30.0, 100.0}};
+            SearchParams limited = params;
+            limited.time_limit_ms = 100;
+            RunHooks hooks;
+            hooks.monotonic_clock_ms = clock.hook();
+            const SearchOutcome outcome =
+                require_search(problem, calibration, limited, hooks);
+
+            CHECK(outcome.summary.stop_reason == StopReason::TimeLimitExceeded);
+            CHECK_EQ(outcome.summary.evaluations_used, 2uz);
+            CHECK_EQ(outcome.summary.epochs, 0uz);
+            CHECK_EQ(clock.calls, 6uz);
+            check_outcome_accounting(problem, calibration, limited, outcome);
+        }
+
+        {
+            ScriptedCancel cancel{.trigger_call = 4};
+            RunHooks hooks;
+            hooks.cancel_requested = cancel.hook();
+            const SearchOutcome outcome =
+                require_search(problem, calibration, params, hooks);
+
+            CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+            CHECK_EQ(outcome.summary.evaluations_used, 2uz);
+            CHECK_EQ(outcome.summary.epochs, 0uz);
+            CHECK_EQ(cancel.calls, 5uz);
+            check_outcome_accounting(problem, calibration, params, outcome);
+        }
+    }
+
     TEST_CASE("cancellation at a child checkpoint returns the archive through the prior evaluations") {
         const Problem problem = problem_for(evaluation_features(), wide_config(2, 100, 100, 0));
         const Calibration calibration = evaluation_calibration(problem);
@@ -591,6 +669,32 @@ TEST_SUITE("search-controls") {
         CHECK_EQ(progress.snapshots[3].reserved, 0uz);
         CHECK_EQ(progress.snapshots[4].completed, 2uz);
         CHECK_EQ(progress.snapshots[4].reserved, 0uz);
+        check_outcome_accounting(problem, calibration, params, outcome);
+
+        ScriptedCancel repeated_cancel{.trigger_call = 5};
+        RunHooks repeated_hooks;
+        repeated_hooks.cancel_requested = repeated_cancel.hook();
+        const SearchOutcome repeated =
+            require_search(problem, calibration, params, repeated_hooks);
+        CHECK(repeated == outcome);
+        CHECK_EQ(repeated_cancel.calls, cancel.calls);
+    }
+
+    TEST_CASE("cancellation at an epoch boundary keeps the completed epoch and its archive") {
+        const Problem problem = problem_for(evaluation_features(), wide_config(2, 100, 100, 0));
+        const Calibration calibration = evaluation_calibration(problem);
+        ScriptedCancel cancel{.trigger_call = 7};
+        RunHooks hooks;
+        hooks.cancel_requested = cancel.hook();
+        const SearchParams params = make_search_params(1000, 3);
+        const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
+
+        CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+        CHECK_EQ(outcome.summary.evaluations_used, 4uz);
+        CHECK_EQ(outcome.summary.epochs, 1uz);
+        CHECK_EQ(outcome.summary.restarts, 0uz);
+        CHECK_EQ(cancel.calls, 8uz);
+        CHECK_EQ(outcome.archive.size(), 4uz);
         check_outcome_accounting(problem, calibration, params, outcome);
     }
 

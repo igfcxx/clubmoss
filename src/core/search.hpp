@@ -33,9 +33,9 @@ struct SearchParams {
 enum class StopReason : std::uint8_t {
     /// The main search evaluation budget was spent.
     BudgetExhausted = 0,
-    /// No strict improvement occurred for the configured number of epochs.
+    /// A run completed its epoch cap or stagnation limit without a restart-stagnation verdict.
     EpochStagnation,
-    /// No strict archive-best improvement occurred for the configured number of restarts.
+    /// At least one restart occurred and the final run did not strictly improve the archive best.
     RestartStagnation,
     /// Every legal layout is already known.
     SearchSpaceExhausted,
@@ -98,8 +98,24 @@ struct ProgressSnapshot {
     auto operator==(const ProgressSnapshot&) const -> bool = default;
 };
 
-/// Optional runtime inputs. An empty function means that facility is unavailable. Search validates
-/// `time_limit_ms` but does not read a clock, poll cancellation or emit progress in this version.
+/// Optional runtime inputs. An empty function means that facility is unavailable.
+///
+/// Control checkpoints poll `cancel_requested` first (when present); a true predicate returns
+/// `Cancelled` without reading the clock. Otherwise, when `params.time_limit_ms` is configured,
+/// they read `monotonic_clock_ms` and return `TimeLimitExceeded` when
+/// `now - start >= time_limit_ms`. The start reading is captured once after validation. The
+/// checkpoints then return `BudgetExhausted` when the main budget is spent. A configured limit
+/// without `monotonic_clock_ms` fails before any evaluation or progress callback with an
+/// `InternalError`, code `MonotonicClockMissing`, and field path `hooks.monotonic_clock_ms`.
+/// Without a configured limit the clock hook is never called; absent functions are never called.
+///
+/// Checkpoints run once at start before the first evaluation, immediately before each
+/// initial-population and funded-child evaluation, after an initial-population loop not cut short
+/// by a control stop, after a child batch not abandoned by a control stop (including budget-short
+/// batches), and before final result assembly. A mid-loop control stop skips the remaining work
+/// and proceeds to the final checkpoint. A restart is entered at the boundary checkpoint that
+/// ends the preceding run. The final checkpoint's control verdict replaces any earlier stop
+/// reason; when it reports nothing, that earlier reason stands.
 struct RunHooks {
     std::function<fp()> monotonic_clock_ms{};
     std::function<bool()> cancel_requested{};
@@ -108,14 +124,50 @@ struct RunHooks {
 
 /// Runs the deterministic single-threaded population search within `params.evaluation_budget`.
 ///
-/// Validation order: calibration domain mismatch, then invalid search parameters. The frozen
-/// calibration is only read, never recalibrated or rebound, and no calibration counter is changed.
-/// Each generation mutates every selected parent with one same-zone value swap, evaluates the
-/// affordable children prefix, merges parents and children by search loss
+/// Validation order: calibration domain mismatch, invalid search parameters, then a missing
+/// monotonic clock hook when a time limit is configured. The frozen calibration is only read,
+/// never recalibrated or rebound, and no calibration counter is changed. Runtime hooks follow the
+/// checkpoint, precedence and failure rules documented on `RunHooks`.
+///
+/// Search is one initial run plus at most `max_restarts` restarted runs. Each run starts with a
+/// fresh initial population of `population_size` layouts from the continuing deterministic RNG
+/// stream (small enumerable spaces are enumerated without consuming RNG) and completes at most
+/// `max_epochs` epochs. Each epoch mutates every selected parent with one same-zone value swap,
+/// evaluates the affordable children prefix, merges parents and children by search loss
 /// (`total_score + flaw_penalty * violation_count`, then full layout ASCII order) and keeps the
-/// first `population_size` unique layouts as the next parents. The archive is unbounded and unique
-/// by complete layout content. Only feasible archived layouts enter `feasible_top_k`, ordered by
-/// the report ranking comparator and capped at `top_k`.
+/// first `population_size` unique layouts as the next parents. An epoch is complete only after
+/// every selected parent's child was funded, evaluated and merged; a budget-short batch keeps its
+/// archive insertions but does not count as a completed epoch.
+///
+/// Stagnation uses the global archive-best search loss. The reference for a run's first epoch is
+/// the archive best after that run's initial population. A completed epoch strictly below the
+/// reference resets the per-run consecutive stagnation counter to zero and updates the reference;
+/// every other completed epoch increments it. A run ends when the counter reaches
+/// `epoch_stagnation_limit` or the run completes `max_epochs`. With restarts remaining, the run
+/// ends by incrementing `restarts`, discarding parents and resetting per-run epoch and stagnation
+/// counters before the next initial population. With no restarts remaining, the reason is
+/// `RestartStagnation` if at least one restart occurred and the archive best after the final run
+/// is not strictly below its value at that run's start; otherwise it is `EpochStagnation`. Zero
+/// `max_epochs` and zero `max_restarts` therefore still terminate.
+///
+/// The archive is unbounded and unique by complete layout content. `SearchSpaceExhausted` is
+/// reported at the after-initial-population and after-epoch checkpoints, after control and budget
+/// checks, when the legal layout count (the product of per-zone factorials; one for no zones) is
+/// known in uint64 and equals the archive's unique count. If the budget is spent at the same
+/// checkpoint, `BudgetExhausted` wins; it also wins over an engine stop at the same completed
+/// epoch. Only feasible archived layouts enter `feasible_top_k`, ordered by the report ranking
+/// comparator and capped at `top_k`. Zero feasible candidates, timeout and cancellation are
+/// successful outcomes carrying the archive, top-k and summary through the stop point.
+///
+/// Progress snapshots use `RunPhase::Search`, `completed = evaluations_used`,
+/// `budget_total = evaluation_budget`, the current archive `best_loss`, and cumulative `epochs`
+/// and `restarts`. `reserved` is the funded child count of the active epoch batch once claimed
+/// and zero outside a batch. Snapshots are emitted exactly: at start before the start checkpoint;
+/// after each run's initial-population loop (possibly truncated); before each child batch with
+/// `reserved = funded`; once after each child batch (completed epoch, budget-short batch, or
+/// control-abandoned batch; a completed epoch is already counted); immediately after each restart
+/// increments `restarts`; and at final stop after the summary is final. Observer calls never feed
+/// back into RNG, evaluation, stop, archive or top-k decisions.
 [[nodiscard]] auto search(
     const Problem& problem,
     const Calibration& calibration,

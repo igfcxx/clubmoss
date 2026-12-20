@@ -52,6 +52,13 @@ TEST_SUITE("search") {
         CHECK_EQ(mismatch.error().code, CoreErrorCode::CalibrationDomainMismatch);
         CHECK_EQ(mismatch.error().context.field_path, "calibration");
 
+        SearchParams limited = params;
+        limited.time_limit_ms = 10;
+        const auto limited_mismatch = search(other_problem, calibration, limited);
+        REQUIRE_FALSE(limited_mismatch.has_value());
+        CHECK_EQ(limited_mismatch.error().category, CoreErrorCategory::CalibrationMismatch);
+        CHECK_EQ(limited_mismatch.error().code, CoreErrorCode::CalibrationDomainMismatch);
+
         params.evaluation_budget = 0;
         const auto precedence = search(other_problem, calibration, params);
         REQUIRE_FALSE(precedence.has_value());
@@ -122,7 +129,7 @@ TEST_SUITE("search") {
         CHECK_EQ(first->summary.evaluations_used, 24uz);
         CHECK(first->summary.stop_reason == StopReason::BudgetExhausted);
 
-        const Problem rebuilt_problem = problem_for(evaluation_features(), two_layout_config());
+        const Problem rebuilt_problem = problem_for(evaluation_features(), evaluation_config());
         const Calibration rebuilt_calibration = evaluation_calibration(rebuilt_problem);
         const auto rebuilt = search(rebuilt_problem, rebuilt_calibration, params);
         REQUIRE(rebuilt.has_value());

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -55,19 +56,21 @@ private:
     std::uint64_t state_;
 };
 
-auto checked_multiply(const uz left, const uz right) -> std::optional<uz> {
-    if (left != 0 and right > std::numeric_limits<uz>::max() / left) {
+auto checked_multiply(const std::uint64_t left, const std::uint64_t right)
+    -> std::optional<std::uint64_t> {
+    if (left != 0 and right > std::numeric_limits<std::uint64_t>::max() / left) {
         return std::nullopt;
     }
     return left * right;
 }
 
-/// @return The number of legal layouts, or `nullopt` when the product does not fit in `uz`.
-auto legal_space_size(const LayoutPlan& plan) -> std::optional<uz> {
-    std::optional<uz> total = 1uz;
+/// @return The number of legal layouts, or `nullopt` when the product does not fit in uint64.
+auto legal_space_size(const LayoutPlan& plan) -> std::optional<std::uint64_t> {
+    std::optional<std::uint64_t> total = std::uint64_t{1};
     for (const Zone& zone : plan.zones()) {
-        std::optional<uz> factorial = 1uz;
-        for (uz factor = 2; factor <= zone.positions.size(); ++factor) {
+        std::optional<std::uint64_t> factorial = std::uint64_t{1};
+        const std::uint64_t count = static_cast<std::uint64_t>(zone.positions.size());
+        for (std::uint64_t factor = 2; factor <= count; ++factor) {
             factorial = checked_multiply(*factorial, factor);
             if (not factorial.has_value()) {
                 return std::nullopt;
@@ -210,24 +213,79 @@ auto search(
     if (auto valid = validate_search_params(params); not valid.has_value()) {
         return std::unexpected(std::move(valid.error()));
     }
-    static_cast<void>(hooks);
+
+    const bool has_time_limit = params.time_limit_ms.has_value();
+    std::optional<fp> clock_start;
+    if (has_time_limit) {
+        if (not hooks.monotonic_clock_ms) {
+            return std::unexpected(CoreError{
+                .category = CoreErrorCategory::InternalError,
+                .code = CoreErrorCode::MonotonicClockMissing,
+                .context = ErrorContext{.field_path = "hooks.monotonic_clock_ms"},
+            });
+        }
+        clock_start = hooks.monotonic_clock_ms();
+    }
 
     const Config& config = problem.config();
     const LayoutPlan& plan = config.layout();
-    const uz population_size = config.engine().population_size();
+    const EngineConfig& engine = config.engine();
+    const uz population_size = engine.population_size();
+    const uz max_epochs = engine.max_epochs();
+    const uz stagnation_limit = engine.epoch_stagnation_limit();
+    const uz max_restarts = engine.max_restarts();
     const uz budget = params.evaluation_budget;
     const fp flaw_penalty = params.flaw_penalty;
+    const std::optional<std::uint64_t> space_size = legal_space_size(plan);
 
     SearchRng rng(params.seed);
     SearchSummary summary;
     std::vector<EvaluatedCandidate> archive;
     std::set<std::array<char, KEY_COUNT>> archived_layouts;
     ArchiveStats archive_stats;
+    std::optional<fp> best_loss;
+
+    const auto emit_progress = [&](const uz reserved) {
+        if (not hooks.progress) {
+            return;
+        }
+        hooks.progress(ProgressSnapshot{
+            .phase = RunPhase::Search,
+            .completed = summary.evaluations_used,
+            .reserved = reserved,
+            .budget_total = budget,
+            .best_loss = best_loss,
+            .epochs = summary.epochs,
+            .restarts = summary.restarts,
+        });
+    };
+
+    // Precedence at every checkpoint: external cancellation, the injected deadline, then the hard
+    // evaluation budget. Natural stop reasons are resolved only after these controls.
+    const auto check_controls = [&]() -> std::optional<StopReason> {
+        if (hooks.cancel_requested and hooks.cancel_requested()) {
+            return StopReason::Cancelled;
+        }
+        if (has_time_limit) {
+            const fp now = hooks.monotonic_clock_ms();
+            if (now - *clock_start >= static_cast<fp>(*params.time_limit_ms)) {
+                return StopReason::TimeLimitExceeded;
+            }
+        }
+        if (summary.evaluations_used >= budget) {
+            return StopReason::BudgetExhausted;
+        }
+        return std::nullopt;
+    };
 
     const auto insert_archive = [&](const EvaluatedCandidate& candidate) -> void {
         if (archived_layouts.insert(candidate.layout.raw_values()).second) {
             archive.push_back(candidate);
             ++archive_stats.inserted_count;
+            const fp loss = search_loss(candidate.evaluation, flaw_penalty);
+            if (not best_loss.has_value() or loss < *best_loss) {
+                best_loss = loss;
+            }
         } else {
             ++archive_stats.duplicate_count;
         }
@@ -258,39 +316,90 @@ auto search(
         return left.layout < right.layout;
     };
 
-    const std::vector<Layout> drafts = initial_layouts(plan, population_size, rng);
+    const auto space_is_exhausted = [&]() -> bool {
+        return space_size.has_value()
+               and static_cast<std::uint64_t>(archive.size()) == *space_size;
+    };
+
+    std::optional<StopReason> stop_reason;
+    std::optional<fp> run_start_best;
     std::vector<EvaluatedCandidate> parents;
-    parents.reserve(std::min(drafts.size(), budget));
-    for (const Layout& draft : drafts) {
-        if (summary.evaluations_used >= budget) {
+
+    emit_progress(0);
+    if (const auto stopped = check_controls(); stopped.has_value()) {
+        stop_reason = stopped;
+    }
+
+    while (not stop_reason.has_value()) {
+        run_start_best = best_loss;
+        parents.clear();
+        const std::vector<Layout> drafts = initial_layouts(plan, population_size, rng);
+        parents.reserve(std::min(drafts.size(), budget));
+        for (const Layout& draft : drafts) {
+            const auto stopped = check_controls();
+            if (stopped.has_value()) {
+                stop_reason = stopped;
+                break;
+            }
+            auto candidate = evaluate_layout(draft);
+            if (not candidate.has_value()) {
+                return std::unexpected(std::move(candidate.error()));
+            }
+            insert_archive(*candidate);
+            parents.push_back(std::move(*candidate));
+        }
+        emit_progress(0);
+        if (stop_reason.has_value()) {
             break;
         }
-        auto candidate = evaluate_layout(draft);
-        if (not candidate.has_value()) {
-            return std::unexpected(std::move(candidate.error()));
+
+        const auto after_initial = check_controls();
+        if (after_initial.has_value()) {
+            stop_reason = after_initial;
+            break;
         }
-        insert_archive(*candidate);
-        parents.push_back(std::move(*candidate));
-    }
-    std::ranges::sort(parents, selection_before);
-    if (parents.size() > population_size) {
-        parents.erase(
-            parents.begin() + static_cast<std::ptrdiff_t>(population_size),
-            parents.end()
-        );
-    }
 
-    if (parents.empty() and budget > 0) {
-        return std::unexpected(search_internal_error());
-    }
+        std::ranges::sort(parents, selection_before);
+        if (parents.size() > population_size) {
+            parents.erase(
+                parents.begin() + static_cast<std::ptrdiff_t>(population_size),
+                parents.end()
+            );
+        }
+        if (parents.empty()) {
+            return std::unexpected(search_internal_error());
+        }
+        if (space_is_exhausted()) {
+            stop_reason = StopReason::SearchSpaceExhausted;
+            break;
+        }
 
-    if (summary.evaluations_used >= budget) {
-        summary.stop_reason = StopReason::BudgetExhausted;
-    } else if (plan.zones().empty()) {
-        summary.stop_reason = StopReason::SearchSpaceExhausted;
-    } else {
-        summary.stop_reason = StopReason::BudgetExhausted;
-        while (summary.evaluations_used < budget) {
+        std::optional<fp> stagnation_best = best_loss;
+        uz stagnant_epochs = 0;
+        uz run_epochs = 0;
+        bool restart_requested = false;
+
+        while (not stop_reason.has_value() and not restart_requested) {
+            const auto finish_run = [&]() -> bool {
+                if (summary.restarts < max_restarts) {
+                    ++summary.restarts;
+                    emit_progress(0);
+                    return true;
+                }
+                const bool final_run_improved = best_loss.has_value()
+                                                and (not run_start_best.has_value()
+                                                     or *best_loss < *run_start_best);
+                stop_reason = summary.restarts > 0 and not final_run_improved
+                                  ? StopReason::RestartStagnation
+                                  : StopReason::EpochStagnation;
+                return false;
+            };
+
+            if (run_epochs >= max_epochs) {
+                restart_requested = finish_run();
+                break;
+            }
+
             const uz wanted = parents.size();
             std::vector<Layout> child_drafts;
             child_drafts.reserve(wanted);
@@ -299,15 +408,31 @@ auto search(
             }
 
             const uz funded = std::min(wanted, budget - summary.evaluations_used);
+            emit_progress(funded);
             std::vector<EvaluatedCandidate> children;
             children.reserve(funded);
             for (uz index = 0; index < funded; ++index) {
+                const auto stopped = check_controls();
+                if (stopped.has_value()) {
+                    stop_reason = stopped;
+                    break;
+                }
                 auto child = evaluate_layout(child_drafts[index]);
                 if (not child.has_value()) {
                     return std::unexpected(std::move(child.error()));
                 }
                 insert_archive(*child);
                 children.push_back(std::move(*child));
+            }
+            if (stop_reason.has_value()) {
+                emit_progress(0);
+                break;
+            }
+            if (funded < wanted) {
+                emit_progress(0);
+                const auto boundary = check_controls();
+                stop_reason = boundary.has_value() ? *boundary : StopReason::BudgetExhausted;
+                break;
             }
 
             // Elitist (mu + lambda) selection: both parents and the funded children compete on
@@ -335,13 +460,42 @@ auto search(
             }
             parents = std::move(next);
 
-            if (funded < wanted) {
-                summary.stop_reason = StopReason::BudgetExhausted;
+            ++summary.epochs;
+            ++run_epochs;
+            const bool improved = best_loss.has_value()
+                                  and (not stagnation_best.has_value()
+                                       or *best_loss < *stagnation_best);
+            if (improved) {
+                stagnant_epochs = 0;
+                stagnation_best = best_loss;
+            } else {
+                ++stagnant_epochs;
+            }
+            emit_progress(0);
+
+            const auto boundary = check_controls();
+            if (boundary.has_value()) {
+                stop_reason = boundary;
                 break;
             }
-            ++summary.epochs;
+            if (space_is_exhausted()) {
+                stop_reason = StopReason::SearchSpaceExhausted;
+                break;
+            }
+            if (stagnant_epochs >= stagnation_limit or run_epochs >= max_epochs) {
+                restart_requested = finish_run();
+                break;
+            }
         }
     }
+
+    if (not stop_reason.has_value()) {
+        return std::unexpected(search_internal_error());
+    }
+    if (const auto final_controls = check_controls(); final_controls.has_value()) {
+        stop_reason = final_controls;
+    }
+    summary.stop_reason = *stop_reason;
 
     SearchOutcome outcome;
     std::vector<EvaluatedCandidate> feasible;
@@ -362,18 +516,10 @@ auto search(
     }
     outcome.feasible_top_k = std::move(feasible);
     outcome.archive = std::move(archive);
-    if (not outcome.archive.empty()) {
-        fp best = search_loss(outcome.archive.front().evaluation, flaw_penalty);
-        for (const EvaluatedCandidate& candidate : outcome.archive) {
-            const fp loss = search_loss(candidate.evaluation, flaw_penalty);
-            if (loss < best) {
-                best = loss;
-            }
-        }
-        summary.best_loss = best;
-    }
     summary.archive_stats = archive_stats;
+    summary.best_loss = best_loss;
     outcome.summary = summary;
+    emit_progress(0);
     return outcome;
 }
 

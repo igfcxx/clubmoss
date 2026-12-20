@@ -55,6 +55,7 @@ enum class CoreErrorCode : std::uint8_t {
     InternalInvariantViolation,
     LanguageSlotMismatch,
     CalibrationDomainMismatch,
+    MonotonicClockMissing,
 };
 
 /// Structured location data; never contains user-facing prose.

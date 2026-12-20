@@ -92,6 +92,8 @@ auto to_string(CoreErrorCode code) -> std::string_view {
             return "language_slot_mismatch";
         case CoreErrorCode::CalibrationDomainMismatch:
             return "calibration_domain_mismatch";
+        case CoreErrorCode::MonotonicClockMissing:
+            return "monotonic_clock_missing";
     }
     return "internal_invariant_violation";
 }
