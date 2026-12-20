@@ -223,8 +223,14 @@ def semantic_payload(report: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def semantic_fingerprint(report: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    payload = semantic_payload(report)
+    digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+    return digest, payload
+
+
 def semantic_digest(report: dict[str, Any]) -> str:
-    return hashlib.sha256(canonical_json(semantic_payload(report)).encode("utf-8")).hexdigest()
+    return semantic_fingerprint(report)[0]
 
 
 def summarize_features(features: dict[str, Any]) -> dict[str, Any]:
@@ -1489,10 +1495,13 @@ def build_summary(
     lines += [
         f"# Clubmoss M0 release performance baseline — `{run_id}`",
         "",
-        "**Decision: baseline-only; no optimization landed.** This ticket establishes an "
-        "uninstrumented release-binary baseline and evidence bundle only. Default computational "
-        "semantics, defaults, options, report schema, and the evaluation budget are unchanged. "
-        "C1, S1, S2 and the other conditional candidates are **not implemented** here.",
+        "**Decision: ticket 08 adds no optimization and claims no win.** This ticket establishes an "
+        "uninstrumented release-binary baseline and evidence bundle only. The measured baseline is "
+        "the unmodified release behavior from before the review fixes, remeasured after those "
+        "semantics and quality fixes. It already includes preexisting targeted per-slot extrema "
+        "calibration from ticket 02 (C1-shaped) and linear membership find (S2-shaped). Therefore "
+        "C1 is not a future conditional candidate against this baseline; S1 and other optimizations "
+        "remain unimplemented.",
         "",
         "## Scope and protocol",
         "",
@@ -2045,9 +2054,12 @@ def build_summary(
         "",
         "## Decision, conditional candidates, and retention gates",
         "",
-        "- **Optimization decision: baseline-only; no optimization landed.** No product/core/CLI "
-        "semantics, defaults, options, budgets, diagnostics or report depth were changed. No C1/S1/S2 "
-        "(or other) optimization was implemented or claimed.",
+        "- **Optimization decision: ticket 08 adds no optimization and claims no win.** Product "
+        "semantics, defaults, options, budgets, diagnostics and report depth were not changed by "
+        "this ticket. The measured release already includes preexisting targeted per-slot extrema "
+        "calibration from ticket 02 (C1-shaped) and linear membership find (S2-shaped). Thus C1 is "
+        "not a future conditional candidate against this baseline; S1 and other optimizations remain "
+        "unimplemented.",
     ]
     search_share = summary_data["scenarios"]["warm"]["release_timings_pooled"]["fields"]["search_ms"][
         "median_share_of_external_wall_percent"
@@ -2259,8 +2271,7 @@ def command_run(arguments: argparse.Namespace) -> int:
             config_arg=config_arg,
             features_arg=features_arg,
         )
-        payload = semantic_payload(report)
-        digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+        digest, payload = semantic_fingerprint(report)
         if not reference:
             reference.update({"digest": digest, "payload": payload, "report": report})
         elif digest != reference["digest"] or payload != reference["payload"]:
@@ -2275,12 +2286,7 @@ def command_run(arguments: argparse.Namespace) -> int:
         digest = observe_report(report)
         return report, report_bytes, report_sha, digest
 
-    samples: list[dict[str, Any]] = []
-    probes: list[dict[str, Any]] = []
-    warmups: list[dict[str, Any]] = []
-
-    # COLD: first benchmark block, no warmup and no prior same-case invocation.
-    for record in build_schedule("cold"):
+    def collect_release_sample(record: dict[str, Any]) -> dict[str, Any]:
         report_path = reports_dir / f"{record['sample_id']}.toml"
         report_arg = relative_arg(report_path, cwd)
         result, stdout_text, stderr_text = invoke_process(
@@ -2293,10 +2299,12 @@ def command_run(arguments: argparse.Namespace) -> int:
         if result["exit_code"] != 0:
             raise RuntimeError(f"{record['sample_id']}: exit {result['exit_code']}: {stderr_text}")
         if stdout_text or stderr_text:
-            raise RuntimeError(f"{record['sample_id']}: CLI wrote to stdout/stderr: {stdout_text!r} {stderr_text!r}")
+            raise RuntimeError(
+                f"{record['sample_id']}: CLI wrote to stdout/stderr: {stdout_text!r} {stderr_text!r}"
+            )
         report, report_bytes, report_sha, digest = timed_report(record["sample_id"], report_path)
         timings = report["timings"]
-        sample = {
+        return {
             **record,
             **process_metrics(result),
             "exe": str(side_paths[record["side"]]),
@@ -2316,7 +2324,14 @@ def command_run(arguments: argparse.Namespace) -> int:
                 "outside_cli_elapsed_ms": result["wall_ms"] - float(timings["cli_elapsed_ms"]),
             },
         }
-        samples.append(sample)
+
+    samples: list[dict[str, Any]] = []
+    probes: list[dict[str, Any]] = []
+    warmups: list[dict[str, Any]] = []
+
+    # COLD: first benchmark block, no warmup and no prior same-case invocation.
+    for record in build_schedule("cold"):
+        samples.append(collect_release_sample(record))
 
     if not reference:
         raise RuntimeError("no cold samples were collected")
@@ -2357,42 +2372,7 @@ def command_run(arguments: argparse.Namespace) -> int:
                 }
             )
     for record in build_schedule("warm"):
-        report_path = reports_dir / f"{record['sample_id']}.toml"
-        report_arg = relative_arg(report_path, cwd)
-        result, stdout_text, stderr_text = invoke_process(
-            side_paths[record["side"]],
-            cli_arguments(config_arg, features_arg, report_arg),
-            cwd,
-            workdir,
-            record["sample_id"],
-        )
-        if result["exit_code"] != 0:
-            raise RuntimeError(f"{record['sample_id']}: exit {result['exit_code']}: {stderr_text}")
-        if stdout_text or stderr_text:
-            raise RuntimeError(f"{record['sample_id']}: CLI wrote to stdout/stderr: {stdout_text!r} {stderr_text!r}")
-        report, report_bytes, report_sha, digest = timed_report(record["sample_id"], report_path)
-        timings = report["timings"]
-        sample = {
-            **record,
-            **process_metrics(result),
-            "exe": str(side_paths[record["side"]]),
-            "exe_sha256": source_exe_sha,
-            "report_path": f"reports/{record['sample_id']}.toml",
-            "report_bytes": report_bytes,
-            "report_sha256": report_sha,
-            "semantic_digest": digest,
-            "semantic_matches_reference": True,
-            "timings": timings,
-            "report_summary": report["summary"],
-            "report_evaluations": report["evaluations"],
-            "report_search": report["search"],
-            "report_inputs": report["inputs"],
-            "derived": {
-                "cli_shell_ms": float(timings["cli_elapsed_ms"]) - float(timings["total_ms"]),
-                "outside_cli_elapsed_ms": result["wall_ms"] - float(timings["cli_elapsed_ms"]),
-            },
-        }
-        samples.append(sample)
+        samples.append(collect_release_sample(record))
 
     # Supporting probe: 1 untimed warmup + PROBE_ROUNDS timed rounds.
     for warmup_index in range(PROBE_WARMUP_RUNS):

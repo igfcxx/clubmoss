@@ -1,9 +1,16 @@
 # M0 release performance baseline
 
-This directory is the reproducible, benchmark-only tooling for ticket 08. It measures an
-unmodified release build; it does not optimize the product. No product semantics, defaults, CLI
-options, evaluation budgets, diagnostics, report fields, or report ordering were changed. No C1,
-S1, S2, or other optimization is implemented or preselected here.
+This directory is the reproducible, benchmark-only tooling for ticket 08. Ticket 08 adds no
+optimization and changes no product defaults; it claims no performance win. This directory's
+harness, config, probe and docs do not alter product semantics, CLI options, evaluation budgets,
+diagnostics, report fields, or report ordering.
+
+The measured baseline is the unmodified release behavior from before the review fixes,
+remeasured after those semantics and quality fixes. That release already includes the previously
+implemented targeted per-slot extrema calibration from ticket 02 (C1-shaped) and linear membership
+find (S2-shaped). Therefore C1 is not a future conditional candidate against this baseline; S1 and
+other optimizations remain unimplemented. This is the lead's disposition/clarification of the
+existing baseline, not an optimization claim.
 
 The retained baseline is
 [`results/2026-12-20-m0-release-baseline/summary.md`](results/2026-12-20-m0-release-baseline/summary.md).
@@ -297,10 +304,13 @@ Each `results/<run-id>/` directory contains:
   self-timer, so external parent-measured wall time is the authoritative end-to-end metric.
 - Results are specific to this machine, toolchain, release artifact, fixture, and fixed budget.
   The fixture's source-data rights remain unresolved; no license is claimed.
-- **Decision from this baseline:** keep the baseline-only path; do not implement C1/S1/S2 or any
-  optimization in ticket 08. The measured hotspot is the release search-core stage, with
-  calibration next; only a separate candidate task that first produces stage-specific evidence
-  may explore a search-core optimization. Any candidate must satisfy the milestone retention
+- **Disposition from this baseline:** ticket 08 adds no optimization, changes no defaults and
+  claims no win. The measured release already includes preexisting targeted per-slot extrema
+  calibration from ticket 02 (C1-shaped) and linear membership find (S2-shaped). Thus C1 is not a
+  future conditional candidate against this baseline; S1 and other optimizations remain
+  unimplemented. The measured hotspot is the release search-core stage, with calibration next;
+  only a separate candidate task that first produces stage-specific evidence may explore a
+  search-core optimization. Any candidate must satisfy the milestone retention
   gates: strict equivalence on all observable outputs, main-metric improvement at least 3%,
   above A/A natural noise, faster in at least 4 of 5 preserved alternating A/B pairs, and no
   reproducible non-target regression. Near a threshold, add pairs and an interval; p95 requires

@@ -116,6 +116,12 @@ class SemanticDigestTests(unittest.TestCase):
             mutate(changed)
             self.assertNotEqual(base, bench.semantic_digest(changed))
 
+    def test_semantic_fingerprint_shares_digest_and_payload(self) -> None:
+        report = self._report()
+        digest, payload = bench.semantic_fingerprint(report)
+        self.assertEqual(digest, bench.semantic_digest(report))
+        self.assertEqual(payload, bench.semantic_payload(report))
+
 
 class ScheduleTests(unittest.TestCase):
 
