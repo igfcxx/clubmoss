@@ -138,7 +138,11 @@ inline auto get_ints(const TomlTable& table, const std::string_view key) -> std:
     return values;
 }
 
-inline auto expect_in_order(const std::string& text, std::size_t& cursor, const std::string_view needle) -> std::size_t {
+inline auto expect_in_order(
+    const std::string& text,
+    std::size_t& cursor,
+    const std::string_view needle
+) -> std::size_t {
     const std::size_t position = text.find(needle, cursor);
     if (position == std::string::npos) {
         throw std::runtime_error("missing or out-of-order report text: " + std::string{needle});
