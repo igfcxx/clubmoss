@@ -1,0 +1,611 @@
+{
+  "run_id": "2026-12-20-m0-release-baseline",
+  "captured_at_utc": "2026-12-20T10:18:42Z",
+  "protocol": {
+    "name": "clubmoss-m0-release-aa-v1",
+    "pair_rounds": 5,
+    "pairs_per_round": 5,
+    "timed_samples_per_side_per_scenario": 25,
+    "total_timed_cli_samples": 100,
+    "probe_rounds": 7,
+    "probe_warmup_runs": 1,
+    "cli_warmup_rounds": 2,
+    "cli_warmup_runs_per_side": 2,
+    "order_rule": "A-first when (round + pair_in_round) is even, B-first otherwise",
+    "quantile_method": "R-7 linear interpolation at h = (n-1)*p",
+    "mad_definition": "unscaled median absolute deviation from the sample median",
+    "primary_metric": "parent-measured process wall time, QueryPerformanceCounter immediately before CreateProcessW to immediately after WaitForSingleObject returns",
+    "peak_memory": "Win32 GetProcessMemoryInfo(PeakWorkingSetSize) on the process handle after exit",
+    "cold": "fresh CLI process with no warmup or prior same-case invocation; collected as the first benchmark block after the release tests; OS file/loader caches are NOT flushed and are not claimed cold after the first samples",
+    "warm": "fresh CLI processes for the same binary and inputs after untimed warmup runs (2 per A/B copy, alternating order); OS caches are not flushed",
+    "os_cache_flushed": false,
+    "semantic_digest": "SHA-256 of canonical JSON of the parsed report after removing inputs.config_path, inputs.features_path and the complete [timings] table",
+    "search_params": {
+      "seed": 0,
+      "evaluation_budget": 4800,
+      "top_k": 5,
+      "flaw_penalty": 0.01,
+      "flaw_penalty_source": "default",
+      "time_limit_ms": 0,
+      "time_limit_ms_source": "default"
+    }
+  },
+  "git": {
+    "head": "dbb77406ab26502a9780cc13a247b16882045cd75f47e94491ffcb11ee468bf7",
+    "branch": "fix/review-findings",
+    "describe": "dbb7740",
+    "commit_time": "2026-12-20T18:17:25+08:00",
+    "subject": "fix(bench): end summary with one newline",
+    "status_tracked": "",
+    "status_all": "",
+    "diff_stat": "",
+    "diff_cached_stat": "",
+    "commands": {
+      "head": {
+        "command": [
+          "git",
+          "-C",
+          "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+          "rev-parse",
+          "HEAD"
+        ],
+        "returncode": 0,
+        "stdout": "dbb77406ab26502a9780cc13a247b16882045cd75f47e94491ffcb11ee468bf7",
+        "stderr": ""
+      },
+      "branch": {
+        "command": [
+          "git",
+          "-C",
+          "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+          "branch",
+          "--show-current"
+        ],
+        "returncode": 0,
+        "stdout": "fix/review-findings",
+        "stderr": ""
+      },
+      "status_tracked": {
+        "command": [
+          "git",
+          "-C",
+          "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+          "status",
+          "--porcelain=v1",
+          "--untracked-files=no"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "status_all": {
+        "command": [
+          "git",
+          "-C",
+          "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+          "status",
+          "--porcelain=v1"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_stat": {
+        "command": [
+          "git",
+          "-C",
+          "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+          "diff",
+          "--stat"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_cached_stat": {
+        "command": [
+          "git",
+          "-C",
+          "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+          "diff",
+          "--cached",
+          "--stat"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  },
+  "harness": {
+    "script": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\benchmarks\\m0\\bench.py",
+    "script_sha256": "374a6d00af433fc227cb8163fa5934d8653e39d06c24b03ff0fa26439942f1b7",
+    "python_version": "3.12.14",
+    "python_implementation": "CPython",
+    "python_executable": "C:\\Users\\sun\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "command_line": {
+    "argv": [
+      "benchmarks\\m0\\bench.py",
+      "run",
+      "--run-id",
+      "2026-12-20-m0-release-baseline",
+      "--out",
+      "benchmarks\\m0\\results\\2026-12-20-m0-release-baseline",
+      "--work-dir",
+      "build\\m0-work\\2026-12-20-m0-release-baseline",
+      "--build-log",
+      "build\\build-verbose.log",
+      "--probe-build-log",
+      "build\\probe-build-verbose.log",
+      "--configure-log",
+      "build\\configure-verbose.log",
+      "--verification-dir",
+      "build\\verification"
+    ],
+    "cwd": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+    "out": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\benchmarks\\m0\\results\\2026-12-20-m0-release-baseline",
+    "work_dir": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\m0-work\\2026-12-20-m0-release-baseline"
+  },
+  "inputs": {
+    "config": {
+      "path_as_passed": "benchmarks\\m0\\config.toml",
+      "absolute_path": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\benchmarks\\m0\\config.toml",
+      "bytes": 4857,
+      "sha256": "d5f2685cad4f72fca7002be0b948389b07426bfa66cde85c0d1d235eaeccaaed"
+    },
+    "features": {
+      "path_as_passed": "examples\\real-bilingual\\features.toml",
+      "absolute_path": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\examples\\real-bilingual\\features.toml",
+      "bytes": 70359,
+      "sha256": "a7be8e942c08410ac6457ffdac4236793fcc26b1d7bf090c07b33c284b2ebd41"
+    },
+    "effective_config": {
+      "format_version": 1,
+      "engine": {
+        "population_size": 16,
+        "max_epochs": 1000,
+        "epoch_stagnation_limit": 1000,
+        "max_restarts": 0
+      },
+      "config_text": "format_version = 1\n\n[layout]\nfixed_keys = [\n    { pos = 19, val = \";\" },\n    { pos = 27, val = \",\" },\n    { pos = 28, val = \".\" },\n    { pos = 29, val = \"/\" },\n]\nmutable_zones = [\n    { positions = [20, 21, 22, 23], values = [\"Z\", \"X\", \"C\", \"V\"] },\n    {\n        positions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 24, 25, 26],\n        values = [\n            \"A\", \"B\", \"D\", \"E\", \"F\", \"G\", \"H\", \"I\", \"J\", \"K\", \"L\", \"M\",\n            \"N\", \"O\", \"P\", \"Q\", \"R\", \"S\", \"T\", \"U\", \"W\", \"Y\",\n        ],\n    },\n]\n\n[metric]\nkey_costs = [\n    9.0, 5.0, 3.0, 6.0, 7.0, 9.0, 6.0, 3.0, 5.0, 9.0,\n    1.0, 0.0, 0.0, 0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 1.0,\n    8.0, 8.0, 6.0, 4.0, 9.0, 6.0, 4.0, 6.0, 8.0, 8.0,\n]\ncoordinates = [\n    [0.00, 0.00], [1.00, 0.00], [2.00, 0.00], [3.00, 0.00], [4.00, 0.00],\n    [5.00, 0.00], [6.00, 0.00], [7.00, 0.00], [8.00, 0.00], [9.00, 0.00],\n    [0.25, 1.00], [1.25, 1.00], [2.25, 1.00], [3.25, 1.00], [4.25, 1.00],\n    [5.25, 1.00], [6.25, 1.00], [7.25, 1.00], [8.25, 1.00], [9.25, 1.00],\n    [0.75, 2.00], [1.75, 2.00], [2.75, 2.00], [3.75, 2.00], [4.75, 2.00],\n    [5.75, 2.00], [6.75, 2.00], [7.75, 2.00], [8.75, 2.00], [9.75, 2.00],\n]\nfingers = [\n    0, 1, 2, 3, 3, 6, 7, 8, 9, 9,\n    0, 1, 2, 3, 3, 6, 7, 8, 9, 9,\n    0, 1, 2, 3, 3, 6, 7, 8, 9, 9,\n]\nfinger_bases = [\n    [0.0, 1.0], [1.0, 1.0], [2.0, 1.0], [3.0, 1.0], [4.0, 2.0],\n    [5.0, 2.0], [6.0, 1.0], [7.0, 1.0], [8.0, 1.0], [9.0, 1.0],\n]\npain_levels = [\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n]\npain_costs = [0.0, 1.0, 2.0, 4.0, 8.0]\n\n[limits]\nfinger_use_limits = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nfinger_mov_limits = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nhand_use_imbalance_limit = 0.5\nhand_mov_imbalance_limit = 0.5\nallowed_pain_level = 3\ntop_k_ngrams = 10\n\n[weights.chinese]\nkey_cost = 1.0\ndis_cost = 1.0\nseq_cost = 1.0\n\n[weights.english]\nkey_cost = 1.0\ndis_cost = 1.0\nseq_cost = 1.0\n\n[engine]\npopulation_size = 16\nmax_epochs = 1000\nepoch_stagnation_limit = 1000\nmax_restarts = 0\n",
+      "note": "full tracked config text is retained here and covered by config SHA-256; [engine] was extracted with a small reader because Python tomllib rejects the repository parser's multiline inline tables"
+    },
+    "effective_gram_counts": {
+      "chinese": {
+        "char_counts": {
+          "entries": 30,
+          "total_occurrences": 83637616,
+          "retained_occurrences": 83637616,
+          "sum_of_counts": 83637616
+        },
+        "pair_counts": {
+          "entries": 256,
+          "total_occurrences": 99321965,
+          "retained_occurrences": 97078902,
+          "sum_of_counts": 97078902
+        },
+        "bigram_counts": {
+          "entries": 256,
+          "total_occurrences": 67953166,
+          "retained_occurrences": 66972914,
+          "sum_of_counts": 66972914
+        },
+        "trigram_counts": {
+          "entries": 256,
+          "total_occurrences": 53914245,
+          "retained_occurrences": 36027445,
+          "sum_of_counts": 36027445
+        }
+      },
+      "english": {
+        "char_counts": {
+          "entries": 30,
+          "total_occurrences": 14753867,
+          "retained_occurrences": 14753867,
+          "sum_of_counts": 14753867
+        },
+        "pair_counts": {
+          "entries": 256,
+          "total_occurrences": 18176757,
+          "retained_occurrences": 17297859,
+          "sum_of_counts": 17297859
+        },
+        "bigram_counts": {
+          "entries": 256,
+          "total_occurrences": 11330935,
+          "retained_occurrences": 10868145,
+          "sum_of_counts": 10868145
+        },
+        "trigram_counts": {
+          "entries": 256,
+          "total_occurrences": 8095724,
+          "retained_occurrences": 4123329,
+          "sum_of_counts": 4123329
+        }
+      }
+    },
+    "fixture_provenance": {
+      "readme": "examples/real-bilingual/README.md",
+      "readme_sha256": "b59cb0a9ef71cb3079f4f12f2191fde98b4b805d8ee15684ff90709f797c6282",
+      "status": "real-derived integer counts; data rights unresolved; local research/validation/test use only"
+    },
+    "effective_search": {
+      "seed": "0",
+      "seed_source": "command-line",
+      "evaluation_budget": 4800,
+      "evaluation_budget_source": "command-line",
+      "top_k": 5,
+      "top_k_source": "command-line",
+      "flaw_penalty": 0.01,
+      "flaw_penalty_source": "default",
+      "time_limit_ms": 0,
+      "time_limit_ms_source": "default"
+    }
+  },
+  "executables": {
+    "source": {
+      "path": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\windows\\x64\\release\\clubmoss.exe",
+      "bytes": 581632,
+      "sha256": "9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1"
+    },
+    "copy_a": {
+      "path": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\m0-work\\2026-12-20-m0-release-baseline\\stage\\A\\clubmoss.exe",
+      "bytes": 581632,
+      "sha256": "9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1"
+    },
+    "copy_b": {
+      "path": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\m0-work\\2026-12-20-m0-release-baseline\\stage\\B\\clubmoss.exe",
+      "bytes": 581632,
+      "sha256": "9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1"
+    },
+    "probe": {
+      "path": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\windows\\x64\\release\\m0_stage_probe.exe",
+      "bytes": 574464,
+      "sha256": "1ebedd8b1a3b8470d781eff6de22c344341a669ab6303fba381c73e12f959096"
+    }
+  },
+  "verification": {
+    "source": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\verification",
+    "saved_as": "verification",
+    "files": [
+      {
+        "relative_path": "benchmark_helper_tests.exit.txt",
+        "bytes": 1,
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      },
+      {
+        "relative_path": "benchmark_helper_tests.log",
+        "bytes": 1753,
+        "sha256": "e7cd12ae746c3cc0db6edb50cf2f2dd4acdabd7db0e2e6cb9b567fa0531dd740"
+      },
+      {
+        "relative_path": "e2e_tests_cli.exit.txt",
+        "bytes": 1,
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      },
+      {
+        "relative_path": "e2e_tests_cli.log",
+        "bytes": 225,
+        "sha256": "7ebf304a3a6e4a725df310c459bbe272b59d6aa980f78d5befdc638839f9bdaf"
+      },
+      {
+        "relative_path": "summary.txt",
+        "bytes": 1763,
+        "sha256": "8eaca290677b4b8dd796558b876536b31278795b84ae12578281dae9a82eab9f"
+      },
+      {
+        "relative_path": "unit_tests_core.exit.txt",
+        "bytes": 1,
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      },
+      {
+        "relative_path": "unit_tests_core.log",
+        "bytes": 849,
+        "sha256": "c9d95e2f1ca1fb01bdeced365dcc025b6a4586a290062af8e6f542ade23ec299"
+      }
+    ],
+    "summary_text": "M0 ticket 08 - pre-collection verification\n\nWorktree: D:\\Projects\\clubmoss\\.worktrees\\review-fixes\nBranch: fix/review-findings\nMeasured source commit: dbb77406ab26502a9780cc13a247b16882045cd75f47e94491ffcb11ee468bf7\nRelease build: clean (generated build/ and .xmake/ removed before configure)\nTEMP/TMP for build and tests: build\\tmp\n\nCommand                                                        Exit  Result\nxmake f -c -m release -y -v                                    0     release configured (xmake v3.1.1+HEAD.3ba37a0d4; MSVC 19.43.34808)\nxmake build -v -y                                              0     default targets built; build ok in 20.875s\nxmake build -v -y m0_stage_probe                               0     optional probe built; build ok in 4.328s\nxmake run unit_tests_core --no-intro                           0     doctest: 125 test cases passed, 0 failed; 39477 assertions passed\nxmake run e2e_tests_cli --no-intro                            0     doctest: 23 test cases passed, 0 failed; 6009 assertions passed\npython -m unittest discover -s benchmarks/m0 -p test_*.py -v   0     Python harness helper tests: 11 tests passed\n\nLogs in this directory:\n  unit_tests_core.log, unit_tests_core.exit.txt,\n  e2e_tests_cli.log, e2e_tests_cli.exit.txt,\n  benchmark_helper_tests.log, benchmark_helper_tests.exit.txt\n\nRelease executable (source): clubmoss.exe\n  bytes: 581632\n  sha256: 9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1\nOptional probe executable: m0_stage_probe.exe\n  bytes: 574464\n  sha256: 1ebedd8b1a3b8470d781eff6de22c344341a669ab6303fba381c73e12f959096\nRelease compile flags: -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG\nProbe compile flags: -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG\n",
+    "provided": true
+  },
+  "evidence_logs": {
+    "configure": {
+      "source": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\configure-verbose.log",
+      "saved_as": "configure-verbose.log",
+      "bytes": 1835,
+      "sha256": "b3e115367426fecbd98e7baf18dac05739e0edcb16804ede45ba726fff744242"
+    },
+    "build": {
+      "source": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\build-verbose.log",
+      "saved_as": "build-verbose.log",
+      "bytes": 27094,
+      "sha256": "f8e08b8d327aa8ad45c9d40b704f829c2bfdfe096226c07a98e9ee09e6db2ff9"
+    },
+    "probe_build": {
+      "source": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes\\build\\probe-build-verbose.log",
+      "saved_as": "probe-build-verbose.log",
+      "bytes": 3341,
+      "sha256": "04b1b5d1411d4d3c548d8bdcc65a0e5dd13288972aae011d0e2664a37b3d2565"
+    }
+  },
+  "close": "see summary.json and summary.md for protocol, results, and decision",
+  "os": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "system": "Windows",
+    "release": "11",
+    "version": "10.0.26300",
+    "win32_ver": [
+      "11",
+      "10.0.26300",
+      "SP0",
+      "Multiprocessor Free"
+    ],
+    "windows_version": {
+      "major": 10,
+      "minor": 0,
+      "build": 26300,
+      "platform": 2,
+      "service_pack": "",
+      "service_pack_major": 0,
+      "service_pack_minor": 0,
+      "suite_mask": 256,
+      "product_type": 1
+    },
+    "registry": {
+      "available": true,
+      "values": {
+        "ProductName": "Windows 10 Pro",
+        "DisplayVersion": "26H2",
+        "CurrentBuild": "26300",
+        "UBR": 10251,
+        "EditionID": "Professional",
+        "BuildLabEx": "26100.1.amd64fre.ge_release.240331-1435",
+        "InstallationType": "Client"
+      }
+    },
+    "cim": {
+      "Caption": "Microsoft Windows 11 专业版",
+      "Version": "10.0.26300",
+      "BuildNumber": "26300",
+      "OSArchitecture": "64-bit"
+    }
+  },
+  "cpu": {
+    "name": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+    "physical_cores": 8,
+    "logical_cores": 16,
+    "os_cpu_count": 16,
+    "max_clock_mhz": 3792,
+    "manufacturer": "GenuineIntel",
+    "registry": {
+      "available": true,
+      "values": {
+        "ProcessorNameString": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+        "Identifier": "Intel64 Family 6 Model 165 Stepping 5",
+        "VendorIdentifier": "GenuineIntel",
+        "~MHz": 3792
+      }
+    },
+    "cim_rows": [
+      {
+        "Name": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+        "NumberOfCores": 8,
+        "NumberOfLogicalProcessors": 16,
+        "MaxClockSpeed": 3792,
+        "Manufacturer": "GenuineIntel"
+      }
+    ]
+  },
+  "memory": {
+    "available": true,
+    "memory_load_percent": 49,
+    "total_physical_bytes": 34219642880,
+    "available_physical_bytes": 17136041984,
+    "total_pagefile_bytes": 54620737536,
+    "available_pagefile_bytes": 25469464576
+  },
+  "computer_system": {
+    "TotalPhysicalMemory": 34219642880,
+    "NumberOfLogicalProcessors": 16,
+    "NumberOfProcessors": 1
+  },
+  "cim": {
+    "available": true,
+    "returncode": 0,
+    "error": null,
+    "command": [
+      "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;$cpu=Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed,Manufacturer;$os=Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture;$cs=Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory,NumberOfLogicalProcessors,NumberOfProcessors;$b=Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object Name,BatteryStatus,EstimatedChargeRemaining;[pscustomobject]@{cpu=@($cpu);os=$os;computer_system=$cs;battery=@($b)} | ConvertTo-Json -Depth 5 -Compress"
+    ],
+    "battery": []
+  },
+  "parallel_environment": {
+    "OMP_NUM_THREADS": null,
+    "OMP_THREAD_LIMIT": null,
+    "OMP_DYNAMIC": null,
+    "MKL_NUM_THREADS": null,
+    "MKL_DYNAMIC": null,
+    "OPENBLAS_NUM_THREADS": null,
+    "BLIS_NUM_THREADS": null,
+    "VECLIB_MAXIMUM_THREADS": null,
+    "NUMEXPR_NUM_THREADS": null,
+    "RAYON_NUM_THREADS": null,
+    "XMAKE_JOBS": null,
+    "NUMBER_OF_PROCESSORS": "16"
+  },
+  "cwd": "D:\\Projects\\clubmoss\\.worktrees\\review-fixes",
+  "power": {
+    "scheme": {
+      "guid": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+      "raw": "电源方案 GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (高性能)",
+      "returncode": 0
+    },
+    "active_power_scheme_registry": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+    "ac_line_status": 1,
+    "ac_online": true,
+    "battery_flag": 128,
+    "battery_life_percent": 255
+  },
+  "affinity": {
+    "available": true,
+    "process_mask": 65535,
+    "process_mask_hex": "0xffff",
+    "system_mask": 65535,
+    "system_mask_hex": "0xffff"
+  },
+  "build": {
+    "mode": "release",
+    "targets": [
+      "clubmoss",
+      "clubmoss_core"
+    ],
+    "target_probe": "m0_stage_probe (optional, not a default target)",
+    "xmake_version": "xmake v3.1.1+HEAD.3ba37a0d4, A cross-platform build utility based on Lua",
+    "xmake_version_command": {
+      "command": [
+        "xmake",
+        "--version"
+      ],
+      "returncode": 0,
+      "stdout": "xmake v3.1.1+HEAD.3ba37a0d4, A cross-platform build utility based on Lua\r\nCopyright (C) 2015-present Ruki Wang, https://xmake.io\r\n                         _\r\n    __  ___ __  __  __ _| | ______\r\n    \\ \\/ / |  \\/  |/ _  | |/ / __ \\\r\n     >  <  | \\__/ | /_| |   <  ___/\r\n    /_/\\_\\_|_|  |_|\\__ \\|_|\\_\\____|\r\n\r\n                         by ruki, xmake.io\r\n\r\n    ??  Manual: https://xmake.io/guide/quick-start\r\n    ??  Donate: https://xmake.io/about/sponsor\r\n\r\n   ==========================================================================\r\n  | A new version of xmake is available!                                     |\r\n  |                                                                          |\r\n  | To update to the latest version v3.1.3, run \"xmake update\".              |\r\n   ==========================================================================",
+      "stderr": ""
+    },
+    "requested_cpp_standard": "cxx26",
+    "actual_std_flag": "-std:c++latest",
+    "compiler": {
+      "available": true,
+      "path": "C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\cl.exe",
+      "version": "19.43.34808",
+      "banner_lines": [
+        "用法: cl [ 选项... ] 文件名... [ /link 链接选项... ]",
+        "用于 x64 的 Microsoft (R) C/C++ 优化编译器 19.43.34808 版",
+        "版权所有(C) Microsoft Corporation。保留所有权利。"
+      ],
+      "invocation_returncode": 0
+    },
+    "linker": {
+      "available": true,
+      "path": "C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\link.exe",
+      "version": "14.43.34808.0",
+      "banner_lines": [
+        "Microsoft (R) Incremental Linker Version 14.43.34808.0",
+        "Copyright (C) Microsoft Corporation.  All rights reserved.",
+        "用法: LINK [选项] [文件] [@commandfile]",
+        "选项:",
+        "/ALIGN:#",
+        "/ALLOWBIND[:NO]",
+        "/ALLOWISOLATION[:NO]",
+        "/APPCONTAINER[:NO]"
+      ],
+      "invocation_returncode": 1100
+    },
+    "compile_command_cli_main": "\"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\cl.exe\" -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG -Fobuild\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\main.cpp.obj src\\cli\\main.cpp",
+    "compile_flags_cli_main": [
+      "-c",
+      "-nologo",
+      "-MD",
+      "-W3",
+      "-O2",
+      "-std:c++latest",
+      "-Isrc",
+      "/EHsc",
+      "-DNDEBUG",
+      "-Fobuild\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\main.cpp.obj"
+    ],
+    "compile_command_core_search": "\"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\cl.exe\" -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG -Fobuild\\.objs\\clubmoss_core\\windows\\x64\\release\\src\\core\\search\\search.cpp.obj src\\core\\search\\search.cpp",
+    "link_command_clubmoss": "\"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\link.exe\" -nologo -dynamicbase -nxcompat -machine:x64 -libpath:build\\windows\\x64\\release /opt:ref /opt:icf clubmoss_core.lib -out:build\\windows\\x64\\release\\clubmoss.exe build\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\args\\args.cpp.obj build\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\io\\decoders.cpp.obj build\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\io\\toml.cpp.obj build\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\main.cpp.obj build\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\report\\report.cpp.obj build\\.objs\\clubmoss\\windows\\x64\\release\\src\\cli\\report\\writer.cpp.obj /implib:build\\windows\\x64\\release\\clubmoss.lib",
+    "link_flags_clubmoss": [
+      "-nologo",
+      "-dynamicbase",
+      "-nxcompat",
+      "-machine:x64",
+      "-libpath:build\\windows\\x64\\release",
+      "/opt:ref",
+      "/opt:icf",
+      "-out:build\\windows\\x64\\release\\clubmoss.exe",
+      "/implib:build\\windows\\x64\\release\\clubmoss.lib"
+    ],
+    "product_compile_flag_sets": [
+      [
+        "-c",
+        "-nologo",
+        "-MD",
+        "-W3",
+        "-O2",
+        "-std:c++latest",
+        "-Isrc",
+        "-Itests",
+        "-DDOCTEST_CONFIG_USE_STD_HEADERS",
+        "/EHsc",
+        "-external:W0",
+        "-external:IC:\\Users\\sun\\AppData\\Local\\.xmake\\packages\\d\\doctest\\2.4.12\\96a7b7062b77491d833801df31cee76c\\include",
+        "-DNDEBUG"
+      ],
+      [
+        "-c",
+        "-nologo",
+        "-MD",
+        "-W3",
+        "-O2",
+        "-std:c++latest",
+        "-Isrc",
+        "/EHsc",
+        "-DNDEBUG"
+      ]
+    ],
+    "build_log_standard_probe_lines": [
+      "checking for flags (-std:c++26) ... no",
+      "checking for flags (-std:c++latest) ... ok"
+    ],
+    "gaps": [],
+    "probe_compile_command": "\"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\cl.exe\" -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG -Fobuild\\.objs\\m0_stage_probe\\windows\\x64\\release\\benchmarks\\m0\\probe.cpp.obj benchmarks\\m0\\probe.cpp",
+    "probe_compile_flags": [
+      "-c",
+      "-nologo",
+      "-MD",
+      "-W3",
+      "-O2",
+      "-std:c++latest",
+      "-Isrc",
+      "/EHsc",
+      "-DNDEBUG",
+      "-Fobuild\\.objs\\m0_stage_probe\\windows\\x64\\release\\benchmarks\\m0\\probe.cpp.obj"
+    ],
+    "probe_link_command": "\"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.43.34808\\\\bin\\\\HostX64\\\\x64\\\\link.exe\" -nologo -dynamicbase -nxcompat -machine:x64 -libpath:build\\windows\\x64\\release /opt:ref /opt:icf clubmoss_core.lib -out:build\\windows\\x64\\release\\m0_stage_probe.exe build\\.objs\\m0_stage_probe\\windows\\x64\\release\\benchmarks\\m0\\probe.cpp.obj build\\.objs\\m0_stage_probe\\windows\\x64\\release\\src\\cli\\args\\args.cpp.obj build\\.objs\\m0_stage_probe\\windows\\x64\\release\\src\\cli\\io\\toml.cpp.obj build\\.objs\\m0_stage_probe\\windows\\x64\\release\\src\\cli\\io\\decoders.cpp.obj build\\.objs\\m0_stage_probe\\windows\\x64\\release\\src\\cli\\report\\report.cpp.obj build\\.objs\\m0_stage_probe\\windows\\x64\\release\\src\\cli\\report\\writer.cpp.obj /implib:build\\windows\\x64\\release\\m0_stage_probe.lib"
+  },
+  "completed_at_utc": "2026-12-20T10:19:38Z",
+  "timed_process_counts": {
+    "release": 100,
+    "probe": 7,
+    "warmup": 5
+  },
+  "cache_state": {
+    "os_cache_flushed": false,
+    "cold": "fresh CLI process with no warmup or prior same-case invocation; collected as the first benchmark block after the release tests; OS file/loader caches are NOT flushed and are not claimed cold after the first samples",
+    "warm": "fresh CLI processes for the same binary and inputs after untimed warmup runs (2 per A/B copy, alternating order); OS caches are not flushed",
+    "warmup_runs_cli": 4,
+    "warmup_runs_probe": 1,
+    "correctness_tests_before_collection": true
+  },
+  "semantic": {
+    "reference_digest": "a8771e60fc956316dcd37cd72dbb425f72ff21e40e4823abbda2bbe0212ed190",
+    "timed_release_reports": 100,
+    "probe_reports": 7,
+    "warmup_reports": 5,
+    "all_equal": true
+  },
+  "artifact_hashes": {
+    "config_sha256": "d5f2685cad4f72fca7002be0b948389b07426bfa66cde85c0d1d235eaeccaaed",
+    "features_sha256": "a7be8e942c08410ac6457ffdac4236793fcc26b1d7bf090c07b33c284b2ebd41",
+    "release_exe_sha256": "9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1",
+    "copy_a_sha256": "9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1",
+    "copy_b_sha256": "9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1",
+    "probe_exe_sha256": "1ebedd8b1a3b8470d781eff6de22c344341a669ab6303fba381c73e12f959096",
+    "harness_sha256": "374a6d00af433fc227cb8163fa5934d8653e39d06c24b03ff0fa26439942f1b7"
+  }
+}

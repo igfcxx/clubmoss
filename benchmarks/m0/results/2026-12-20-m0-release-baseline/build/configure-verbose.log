@@ -1,0 +1,40 @@
+[0mchecking for platform ... [32;1mwindows (x64)[0m
+[0mchecking for cl.exe ... [32;1mC:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.43.34808\bin\HostX64\x64\cl.exe[0m
+[0mchecking for Microsoft C/C++ Compiler (x64) ... [32;1mok[0m
+[0mchecking for Microsoft Visual Studio (x64) version ... [32;1m2022[0m
+[0mchecking for zig ... [32;1mD:\Applications\env\zig\zig.exe[0m
+[0mchecking for nim ... [31;1mno[0m
+[0mchecking for dotnet ... [31;1mno[0m
+[0mchecking for .NET SDK directory ... [31;1mno[0m
+[0mchecking for git ... [32;1mD:\Applications\env\mingit64\cmd\git.exe[0m
+[0mchecking for gzip ... [31;1mno[0m
+[0mchecking for 7z ... [32;1mD:\Applications\env\xmake\winenv\bin\7z[0m
+[0mchecking for curl ... [32;1mD:\Applications\env\xmake\winenv\bin\curl[0m
+pinging the host(gitee.com) ... 57 ms
+pinging the host(gitlab.com) ... 320 ms
+pinging the host(github.com) ... 678 ms
+pinging the host(gitcode.com) ... 88 ms
+[0mchecking for xmake::doctest ... [32;1mdoctest 2.4.12[0m
+[0mchecking for cl.exe ... [32;1mC:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.43.34808\bin\HostX64\x64\cl.exe[0m
+[0m[2mchecking for the c++ compiler (cxx) ... [32;1mcl.exe[0m
+[0mchecking for link.exe ... [32;1mC:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.43.34808\bin\HostX64\x64\link.exe[0m
+[0m[2mchecking for the linker (ld) ... [32;1mlink.exe[0m
+configure
+{
+    builddir = build
+    ndk_stdcxx = true
+    arch = x64
+    ccache = true
+    proxy_pac = pac.lua
+    mode = release
+    qt = C:\Qt\6.8.2\msvc2022_64
+    host = windows
+    kind = static
+    theme = default
+    root = true
+    pkg_searchdirs = D:\Projects\clubmoss\packages
+    network = public
+    clean = true
+    vs = 2022
+    plat = windows
+}

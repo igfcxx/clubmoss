@@ -1,0 +1,29 @@
+M0 ticket 08 - pre-collection verification
+
+Worktree: D:\Projects\clubmoss\.worktrees\review-fixes
+Branch: fix/review-findings
+Measured source commit: dbb77406ab26502a9780cc13a247b16882045cd75f47e94491ffcb11ee468bf7
+Release build: clean (generated build/ and .xmake/ removed before configure)
+TEMP/TMP for build and tests: build\tmp
+
+Command                                                        Exit  Result
+xmake f -c -m release -y -v                                    0     release configured (xmake v3.1.1+HEAD.3ba37a0d4; MSVC 19.43.34808)
+xmake build -v -y                                              0     default targets built; build ok in 20.875s
+xmake build -v -y m0_stage_probe                               0     optional probe built; build ok in 4.328s
+xmake run unit_tests_core --no-intro                           0     doctest: 125 test cases passed, 0 failed; 39477 assertions passed
+xmake run e2e_tests_cli --no-intro                            0     doctest: 23 test cases passed, 0 failed; 6009 assertions passed
+python -m unittest discover -s benchmarks/m0 -p test_*.py -v   0     Python harness helper tests: 11 tests passed
+
+Logs in this directory:
+  unit_tests_core.log, unit_tests_core.exit.txt,
+  e2e_tests_cli.log, e2e_tests_cli.exit.txt,
+  benchmark_helper_tests.log, benchmark_helper_tests.exit.txt
+
+Release executable (source): clubmoss.exe
+  bytes: 581632
+  sha256: 9a743f5fce884e1d0f5cbf77da8a96d093106f81559923d86a09c9914bcf32e1
+Optional probe executable: m0_stage_probe.exe
+  bytes: 574464
+  sha256: 1ebedd8b1a3b8470d781eff6de22c344341a669ab6303fba381c73e12f959096
+Release compile flags: -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG
+Probe compile flags: -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG

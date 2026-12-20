@@ -1,0 +1,500 @@
+format_version = 1
+
+
+[inputs]
+config_path = "benchmarks\\m0\\config.toml"
+config_sha256 = "d5f2685cad4f72fca7002be0b948389b07426bfa66cde85c0d1d235eaeccaaed"
+features_path = "examples\\real-bilingual\\features.toml"
+features_sha256 = "a7be8e942c08410ac6457ffdac4236793fcc26b1d7bf090c07b33c284b2ebd41"
+
+[search]
+seed = "0"
+seed_source = "command-line"
+evaluation_budget = 4800
+evaluation_budget_source = "command-line"
+top_k = 5
+top_k_source = "command-line"
+flaw_penalty = 0.01
+flaw_penalty_source = "default"
+time_limit_ms = 0
+time_limit_ms_source = "default"
+
+[summary]
+stop_reason = "budget_exhausted"
+requested_k = 5
+feasible_count = 5
+epochs = 299
+restarts = 0
+archive_inserted_count = 4048
+archive_duplicate_count = 752
+archive_evicted_count = 0
+archive_truncated = false
+best_loss = 0.22370012119796642
+
+[evaluations]
+calibration = 4096
+search = 4800
+
+[timings]
+validation_problem_ms = 0.96240000000000003
+calibration_ms = 40.170099999999998
+baseline_ms = 0.089099999999999999
+search_ms = 361.00330000000002
+ranking_finalization_ms = 0.0092999999999999992
+total_ms = 402.23419999999999
+cli_elapsed_ms =                          422.356
+
+[config.layout]
+fixed_keys = [
+    { pos = 19, val = ";" },
+    { pos = 27, val = "," },
+    { pos = 28, val = "." },
+    { pos = 29, val = "/" },
+]
+mutable_zones = [
+    { positions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 24, 25, 26], values = ["A", "B", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "W", "Y"] },
+    { positions = [20, 21, 22, 23], values = ["C", "V", "X", "Z"] },
+]
+
+[config.metric]
+key_costs = [
+    9.0, 5.0, 3.0, 6.0, 7.0, 9.0, 6.0, 3.0, 5.0, 9.0, 
+    1.0, 0.0, 0.0, 0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 1.0, 
+    8.0, 8.0, 6.0, 4.0, 9.0, 6.0, 4.0, 6.0, 8.0, 8.0
+]
+coordinates = [
+    [0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [4.0, 0.0], 
+    [5.0, 0.0], [6.0, 0.0], [7.0, 0.0], [8.0, 0.0], [9.0, 0.0], 
+    [0.25, 1.0], [1.25, 1.0], [2.25, 1.0], [3.25, 1.0], [4.25, 1.0], 
+    [5.25, 1.0], [6.25, 1.0], [7.25, 1.0], [8.25, 1.0], [9.25, 1.0], 
+    [0.75, 2.0], [1.75, 2.0], [2.75, 2.0], [3.75, 2.0], [4.75, 2.0], 
+    [5.75, 2.0], [6.75, 2.0], [7.75, 2.0], [8.75, 2.0], [9.75, 2.0]
+]
+fingers = [
+    0, 1, 2, 3, 3, 6, 7, 8, 9, 9, 
+    0, 1, 2, 3, 3, 6, 7, 8, 9, 9, 
+    0, 1, 2, 3, 3, 6, 7, 8, 9, 9
+]
+finger_bases = [
+    [0.0, 1.0], [1.0, 1.0], [2.0, 1.0], [3.0, 1.0], [4.0, 2.0], 
+    [5.0, 2.0], [6.0, 1.0], [7.0, 1.0], [8.0, 1.0], [9.0, 1.0]
+]
+pain_levels = [
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+]
+pain_costs = [
+    0.0, 1.0, 2.0, 4.0, 8.0
+]
+
+[config.limits]
+finger_use_limits = [
+    1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0
+]
+finger_mov_limits = [
+    1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0
+]
+hand_use_imbalance_limit = 0.5
+hand_mov_imbalance_limit = 0.5
+allowed_pain_level = 3
+top_k_ngrams = 10
+
+[config.weights.chinese]
+key_cost = 1.0
+dis_cost = 1.0
+seq_cost = 1.0
+
+[config.weights.english]
+key_cost = 1.0
+dis_cost = 1.0
+seq_cost = 1.0
+
+[config.engine]
+population_size = 16
+max_epochs = 1000
+epoch_stagnation_limit = 1000
+max_restarts = 0
+
+[calibration]
+algorithm_version = 1
+numeric_policy_version = 1
+seed = 4849344642024428371
+evaluation_budget = 1024
+evaluations_used = 4096
+domain_id = "6f90c1353ddd3d1d58e68c12b4f8a99e099db4fb7db6676b2632d618ad1be359"
+
+[[calibration.slots]]
+index = 0
+language = "chinese"
+metric = "key_cost"
+basis = "analytic"
+min = 2.018092696472841
+max = 6.8340869854540074
+evaluations_used = 0
+
+[[calibration.slots]]
+index = 1
+language = "chinese"
+metric = "dis_cost"
+basis = "searched"
+min = 1.0947868731097141
+max = 2.1290475360311367
+evaluations_used = 1024
+
+[[calibration.slots]]
+index = 2
+language = "chinese"
+metric = "seq_cost"
+basis = "searched"
+min = 0.0
+max = 0.0
+evaluations_used = 1024
+
+[[calibration.slots]]
+index = 3
+language = "english"
+metric = "key_cost"
+basis = "analytic"
+min = 2.2170582126028382
+max = 6.4072455038397731
+evaluations_used = 0
+
+[[calibration.slots]]
+index = 4
+language = "english"
+metric = "dis_cost"
+basis = "searched"
+min = 1.059569658597455
+max = 1.9458833434462537
+evaluations_used = 1024
+
+[[calibration.slots]]
+index = 5
+language = "english"
+metric = "seq_cost"
+basis = "searched"
+min = 0.0
+max = 0.0
+evaluations_used = 1024
+
+[baseline]
+layout = [
+    "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", 
+    "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", 
+    "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/"
+]
+feasible = true
+total_score = 1.9346751435345602
+violation_count = 0
+rank = 6
+
+[baseline.chinese]
+raw_costs = [
+    4.2406811428006268, 1.6841312255969432, 0.0
+]
+normalized = [
+    0.46150147050900664, 0.5698218772263256, 0.0
+]
+unclamped = [
+    0.46150147050900664, 0.5698218772263256, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.46150147050900664, 0.5698218772263256, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[baseline.english]
+raw_costs = [
+    3.9889079927316691, 1.4854388239182854, 0.0
+]
+normalized = [
+    0.42285694098551485, 0.4804948548137129, 0.0
+]
+unclamped = [
+    0.42285694098551485, 0.4804948548137129, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.42285694098551485, 0.4804948548137129, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[[candidates]]
+layout = [
+    "J", "D", "G", "Y", "P", "Q", "W", "L", "F", "M", 
+    "I", "A", "N", "E", "R", "U", "H", "T", "O", ";", 
+    "X", "V", "Z", "C", "K", "B", "S", ",", ".", "/"
+]
+feasible = true
+total_score = 0.22370012119796642
+violation_count = 0
+rank = 1
+
+[candidates.chinese]
+raw_costs = [
+    2.6013144970559656, 1.1015413017170173, 0.0
+]
+normalized = [
+    0.12110101582086936, 0.006530683075796624, 0.0
+]
+unclamped = [
+    0.12110101582086936, 0.006530683075796624, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.12110101582086936, 0.006530683075796624, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[candidates.english]
+raw_costs = [
+    2.3697853586452959, 1.1124113779852631, 0.0
+]
+normalized = [
+    0.036448763605832282, 0.059619658695468182, 0.0
+]
+unclamped = [
+    0.036448763605832282, 0.059619658695468182, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.036448763605832282, 0.059619658695468182, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[[candidates]]
+layout = [
+    "B", "D", "G", "M", "P", "Q", "J", "L", "F", "W", 
+    "A", "I", "N", "E", "R", "U", "H", "T", "O", ";", 
+    "V", "X", "Z", "C", "K", "Y", "S", ",", ".", "/"
+]
+feasible = true
+total_score = 0.22505271759770279
+violation_count = 0
+rank = 2
+
+[candidates.chinese]
+raw_costs = [
+    2.5551512372136473, 1.1139634076686575, 0.0
+]
+normalized = [
+    0.11151560996855382, 0.018541297417980152, 0.0
+]
+unclamped = [
+    0.11151560996855382, 0.018541297417980152, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.11151560996855382, 0.018541297417980152, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[candidates.english]
+raw_costs = [
+    2.4138451973302995, 1.102141114728967, 0.0
+]
+normalized = [
+    0.046963768216043186, 0.048032041995125618, 0.0
+]
+unclamped = [
+    0.046963768216043186, 0.048032041995125618, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.046963768216043186, 0.048032041995125618, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[[candidates]]
+layout = [
+    "B", "D", "G", "M", "P", "Q", "J", "L", "F", "W", 
+    "I", "A", "N", "E", "R", "U", "H", "T", "O", ";", 
+    "X", "V", "Z", "C", "K", "Y", "S", ",", ".", "/"
+]
+feasible = true
+total_score = 0.22642614788658644
+violation_count = 0
+rank = 3
+
+[candidates.chinese]
+raw_costs = [
+    2.5805588121976117, 1.1129387583715362, 0.0
+]
+normalized = [
+    0.11679127548213138, 0.017550590400053898, 0.0
+]
+unclamped = [
+    0.11679127548213138, 0.017550590400053898, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.11679127548213138, 0.017550590400053898, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[candidates.english]
+raw_costs = [
+    2.3992711876825239, 1.102643300282464, 0.0
+]
+normalized = [
+    0.043485639761438155, 0.048598642242963022, 0.0
+]
+unclamped = [
+    0.043485639761438155, 0.048598642242963022, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.043485639761438155, 0.048598642242963022, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[[candidates]]
+layout = [
+    "J", "D", "G", "Y", "B", "Q", "P", "L", "F", "W", 
+    "I", "A", "N", "E", "R", "U", "H", "T", "O", ";", 
+    "X", "V", "Z", "C", "K", "M", "S", ",", ".", "/"
+]
+feasible = true
+total_score = 0.22713170244521685
+violation_count = 0
+rank = 4
+
+[candidates.chinese]
+raw_costs = [
+    2.6093259042677639, 1.1066980360386012, 0.0
+]
+normalized = [
+    0.12276451596872628, 0.011516596691633043, 0.0
+]
+unclamped = [
+    0.12276451596872628, 0.011516596691633043, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.12276451596872628, 0.011516596691633043, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[candidates.english]
+raw_costs = [
+    2.3592616091767669, 1.1117853657111993, 0.0
+]
+normalized = [
+    0.033937241151803146, 0.058913348633054363, 0.0
+]
+unclamped = [
+    0.033937241151803146, 0.058913348633054363, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.033937241151803146, 0.058913348633054363, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[[candidates]]
+layout = [
+    "B", "D", "G", "R", "P", "Q", "J", "L", "F", "W", 
+    "I", "A", "N", "E", "M", "U", "H", "T", "O", ";", 
+    "X", "V", "Z", "C", "K", "Y", "S", ",", ".", "/"
+]
+feasible = true
+total_score = 0.22717147165534915
+violation_count = 0
+rank = 5
+
+[candidates.chinese]
+raw_costs = [
+    2.5783396432533414, 1.114186992413214, 0.0
+]
+normalized = [
+    0.11633048404196134, 0.018757475749586489, 0.0
+]
+unclamped = [
+    0.11633048404196134, 0.018757475749586489, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.11633048404196134, 0.018757475749586489, 0.0
+]
+violation_count = 0
+vetoes = []
+
+[candidates.english]
+raw_costs = [
+    2.4283528514931034, 1.096491227597975, 0.0
+]
+normalized = [
+    0.050426060747249195, 0.04165745111655212, 0.0
+]
+unclamped = [
+    0.050426060747249195, 0.04165745111655212, 0.0
+]
+clamp_counts = [
+    0, 0, 0
+]
+contributions = [
+    0.050426060747249195, 0.04165745111655212, 0.0
+]
+violation_count = 0
+vetoes = []

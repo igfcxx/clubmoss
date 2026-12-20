@@ -1,0 +1,19 @@
+===============================================================================
+tests\unit\core\test_search.cpp(412):
+TEST SUITE: search
+TEST CASE:  the 14,400-layout fixture records exact-optimum gap and top-k hits
+
+tests\unit\core\test_search.cpp(466): MESSAGE: exact optimum total_score: 0.166667
+
+tests\unit\core\test_search.cpp(467): MESSAGE: search optimum total_score: 0.166667
+
+tests\unit\core\test_search.cpp(468): MESSAGE: search optimum gap: 0
+
+tests\unit\core\test_search.cpp(469): MESSAGE: top-k layout hits against exhaustive top-5: 5 / 5
+
+tests\unit\core\test_search.cpp(470): MESSAGE: archive size: 470
+
+===============================================================================
+[doctest] test cases:   125 |   125 passed | 0 failed | 0 skipped
+[doctest] assertions: 39477 | 39477 passed | 0 failed |
+[doctest] Status: SUCCESS!
