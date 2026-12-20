@@ -29,14 +29,14 @@ auto mix64(std::uint64_t value) noexcept -> std::uint64_t {
 
 class SlotRng {
 public:
-    explicit SlotRng(const std::uint64_t seed) noexcept : state_(seed) {}
+    explicit SlotRng(std::uint64_t seed) noexcept : state_(seed) {}
 
     auto next() noexcept -> std::uint64_t {
         state_ += SPLITMIX_GAMMA;
         return mix64(state_);
     }
 
-    auto below(const uz bound) noexcept -> uz {
+    auto below(uz bound) noexcept -> uz {
         return static_cast<uz>(next() % static_cast<std::uint64_t>(bound));
     }
 
@@ -44,12 +44,12 @@ private:
     std::uint64_t state_;
 };
 
-auto slot_seed(const MetricSlot slot) noexcept -> std::uint64_t {
+auto slot_seed(MetricSlot slot) noexcept -> std::uint64_t {
     const std::uint64_t index = static_cast<std::uint64_t>(slot.index()) + 1;
     return mix64(CALIBRATION_POLICY.seed ^ (SPLITMIX_GAMMA * index));
 }
 
-auto internal_error(const CoreErrorCode code, const MetricSlot slot) -> CoreError {
+auto internal_error(CoreErrorCode code, MetricSlot slot) -> CoreError {
     return CoreError{
         .category = CoreErrorCategory::InternalError,
         .code = code,
@@ -74,7 +74,7 @@ auto key_extremal_layout(
     const LayoutPlan& plan,
     const std::array<fp, 128>& frequencies,
     const MetricParameters& metric,
-    const bool for_minimum
+    bool for_minimum
 ) -> Layout {
     std::array<KeyVal, KEY_COUNT> values{};
     for (const Key& key : plan.fixed_keys()) {
@@ -137,7 +137,7 @@ auto key_extremal_layout(
 auto compute_key_extrema(
     const Problem& problem,
     const CorpusProfile& profile,
-    const MetricSlot slot
+    MetricSlot slot
 ) -> std::expected<KeyExtrema, CoreError> {
     const Config& config = problem.config();
     const LayoutPlan& plan = config.layout();
@@ -167,7 +167,7 @@ auto compute_key_extrema(
 }
 
 /// @return The number of legal layouts when it does not exceed `limit`; otherwise `nullopt`.
-auto layout_space_size(const LayoutPlan& plan, const uz limit) noexcept -> std::optional<uz> {
+auto layout_space_size(const LayoutPlan& plan, uz limit) noexcept -> std::optional<uz> {
     uz total = 1;
     for (const Zone& zone : plan.zones()) {
         for (uz factor = 2; factor <= zone.positions.size(); ++factor) {
@@ -219,12 +219,13 @@ struct SearchExtrema {
     fp minimum{};
     fp maximum{};
     uz evaluations{};
+    bool exhaustive{};
 };
 
 auto compute_searched_extrema(
     const Problem& problem,
     const CorpusProfile& profile,
-    const MetricSlot slot
+    MetricSlot slot
 ) -> std::expected<SearchExtrema, CoreError> {
     const LayoutPlan& plan = problem.config().layout();
     const MetricTables& tables = problem.tables();
@@ -247,7 +248,7 @@ auto compute_searched_extrema(
         uz evaluations = 0;
         std::optional<CoreError> failure;
 
-        const auto visit = [&](auto&& self, const uz zone_index, std::array<KeyVal, KEY_COUNT>& current) -> void {
+        const auto visit = [&](auto&& self, uz zone_index, std::array<KeyVal, KEY_COUNT>& current) -> void {
             if (failure.has_value()) {
                 return;
             }
@@ -293,7 +294,12 @@ auto compute_searched_extrema(
         if (not initialized or evaluations != *space_size) {
             return std::unexpected(internal_error(CoreErrorCode::InternalInvariantViolation, slot));
         }
-        return SearchExtrema{.minimum = minimum, .maximum = maximum, .evaluations = evaluations};
+        return SearchExtrema{
+            .minimum = minimum,
+            .maximum = maximum,
+            .evaluations = evaluations,
+            .exhaustive = true,
+        };
     }
 
     const uz budget = CALIBRATION_POLICY.evaluation_budget;
@@ -332,12 +338,17 @@ auto compute_searched_extrema(
             maximum_layout = candidate;
         }
     }
-    return SearchExtrema{.minimum = minimum, .maximum = maximum, .evaluations = evaluations};
+    return SearchExtrema{
+        .minimum = minimum,
+        .maximum = maximum,
+        .evaluations = evaluations,
+        .exhaustive = false,
+    };
 }
 
-auto make_range(const fp minimum, const fp maximum, const RangeBasis nonconstant_basis) -> MetricRange {
+auto make_range(fp minimum, fp maximum, RangeBasis basis) -> MetricRange {
     return MetricRange{
-        .basis = minimum == maximum ? RangeBasis::Constant : nonconstant_basis,
+        .basis = basis,
         .min = minimum,
         .max = maximum,
     };
@@ -365,14 +376,19 @@ auto calibrate(const Problem& problem) -> std::expected<Calibration, CoreError> 
             if (not extrema.has_value()) {
                 return std::unexpected(extrema.error());
             }
-            entry.range = make_range(extrema->minimum, extrema->maximum, RangeBasis::Analytic);
+            const RangeBasis basis = extrema->minimum == extrema->maximum
+                                         ? RangeBasis::Constant
+                                         : RangeBasis::Analytic;
+            entry.range = make_range(extrema->minimum, extrema->maximum, basis);
             entry.evaluations_used = 0;
         } else {
             const auto extrema = compute_searched_extrema(problem, profile, *slot);
             if (not extrema.has_value()) {
                 return std::unexpected(extrema.error());
             }
-            entry.range = make_range(extrema->minimum, extrema->maximum, RangeBasis::Searched);
+            const bool proven_constant = extrema->exhaustive and extrema->minimum == extrema->maximum;
+            const RangeBasis basis = proven_constant ? RangeBasis::Constant : RangeBasis::Searched;
+            entry.range = make_range(extrema->minimum, extrema->maximum, basis);
             entry.evaluations_used = extrema->evaluations;
         }
         evaluations_used += entry.evaluations_used;
@@ -380,11 +396,14 @@ auto calibrate(const Problem& problem) -> std::expected<Calibration, CoreError> 
     }
     calibration.evaluations_used = evaluations_used;
 
+    // Sampled point ranges stay `Searched`: only analytic proof or exhaustive enumeration proves constancy.
     for (const CalibrationSlot& entry : calibration.slots) {
         const MetricRange& range = entry.range;
-        const bool constant = range.min == range.max;
-        if (not std::isfinite(range.min) or not std::isfinite(range.max) or range.min > range.max
-            or constant != (range.basis == RangeBasis::Constant)) {
+        const bool finite_and_ordered = std::isfinite(range.min) and std::isfinite(range.max)
+                                        and range.min <= range.max;
+        const bool impossible_constant = range.basis == RangeBasis::Constant and range.min != range.max;
+        const bool impossible_analytic = range.basis == RangeBasis::Analytic and range.min == range.max;
+        if (not finite_and_ordered or impossible_constant or impossible_analytic) {
             return std::unexpected(internal_error(CoreErrorCode::InternalInvariantViolation, entry.slot));
         }
     }

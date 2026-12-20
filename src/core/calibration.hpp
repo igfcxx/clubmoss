@@ -45,12 +45,16 @@ struct CalibrationDomainId {
 
 /// How a frozen metric range was established.
 enum class RangeBasis : std::uint8_t {
+    /// Exact extrema derived from the rearrangement inequality for key cost.
     Analytic = 0,
+    /// Extrema sampled by the calibration search; may be a degenerate point range.
     Searched,
+    /// Constancy over the entire legal layout space is proven.
     Constant,
 };
 
-/// Closed interval of raw costs. `Constant` holds exactly when `min == max`.
+/// Closed interval of raw costs. `Constant` requires proof over the whole legal layout space, so
+/// `min == max` alone does not imply `Constant`: an unproven sampled slot stays `Searched`.
 struct MetricRange {
     RangeBasis basis{RangeBasis::Analytic};
     fp min{};
@@ -74,7 +78,7 @@ struct Calibration {
     uz evaluations_used{};
     CalibrationDomainId domain_id{};
 
-    [[nodiscard]] constexpr auto at(const MetricSlot slot) const noexcept -> const CalibrationSlot& {
+    [[nodiscard]] constexpr auto at(MetricSlot slot) const noexcept -> const CalibrationSlot& {
         return slots[slot.index()];
     }
 

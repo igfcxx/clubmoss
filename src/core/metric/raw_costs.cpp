@@ -82,7 +82,7 @@ auto raw_seq_cost(
 auto compute_raw_costs(
     const Problem& problem,
     const Layout& layout,
-    const Language language
+    Language language
 ) -> std::expected<RawCosts, CoreError> {
     if (const auto violation = problem.config().layout().check(layout); violation.has_value()) {
         return std::unexpected(CoreError{
