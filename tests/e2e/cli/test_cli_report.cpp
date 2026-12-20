@@ -901,7 +901,7 @@ TEST_CASE("the minimal bilingual example writes a complete versioned report in s
         report_path
     );
 
-    CHECK(report.text.rfind("format_version = 1\n", 0) == 0);
+    CHECK_EQ(report.text.rfind("format_version = 1\n", 0), 0);
     CHECK_EQ(get_int(report.root, "format_version"), 1);
 
     const TomlTable& inputs = sub_table(report.root, "inputs");
@@ -955,7 +955,7 @@ TEST_CASE("the minimal bilingual example writes a complete versioned report in s
     // candidates array, and the report must not pad it to the requested K.
     CHECK_EQ(get_int(sub_table(report.root, "summary"), "feasible_count"), 0);
     CHECK_FALSE(has_member(report.root, "candidates"));
-    CHECK_FALSE(report.text.find("\n[[candidates]]\n") != std::string::npos);
+    CHECK_EQ(report.text.find("\n[[candidates]]\n"), std::string::npos);
     check_summary_and_counts(report, 4800, 5, 0);
     check_full_config(report.root);
     check_calibration_section(report.root);
@@ -1134,7 +1134,7 @@ TEST_CASE("zero feasible candidates still succeed and report the requested count
     CHECK_EQ(get_int(summary, "requested_k"), 5);
     CHECK_EQ(get_int(summary, "feasible_count"), 0);
     CHECK(is_stop_reason(get_string(summary, "stop_reason")));
-    CHECK_FALSE(report.text.find("\n[[candidates]]\n") != std::string::npos);
+    CHECK_EQ(report.text.find("\n[[candidates]]\n"), std::string::npos);
     CHECK_FALSE(has_member(report.root, "candidates"));
     check_summary_and_counts(report, 64, 5, 0);
     check_calibration_section(report.root);

@@ -612,7 +612,7 @@ TEST_SUITE("run") {
         REQUIRE(first.has_value());
         REQUIRE(second.has_value());
 
-        CHECK(first.value() == second.value());
+        CHECK_EQ(first.value(), second.value());
         CHECK_EQ(first->params().seed, second->params().seed);
         CHECK_EQ(first->params().evaluation_budget, second->params().evaluation_budget);
         CHECK_EQ(first->params().top_k, second->params().top_k);
@@ -646,7 +646,7 @@ TEST_SUITE("run") {
 
         RunStats changed = first->stats();
         changed.total_ms += 1.0;
-        CHECK_FALSE(changed == first->stats());
+        CHECK_NE(changed, first->stats());
         CHECK(changed.same_semantics(first->stats()));
 
         const auto problem = build_problem(request.features, request.config);

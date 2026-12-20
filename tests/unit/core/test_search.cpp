@@ -123,17 +123,17 @@ TEST_SUITE("search") {
         const auto second = search(problem, calibration, params, RunHooks{});
         REQUIRE(first.has_value());
         REQUIRE(second.has_value());
-        CHECK(*first == *second);
-        CHECK(calibration == before);
+        CHECK_EQ(*first, *second);
+        CHECK_EQ(calibration, before);
         CHECK_EQ(calibration.evaluations_used, before.evaluations_used);
         CHECK_EQ(first->summary.evaluations_used, 24uz);
-        CHECK(first->summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(first->summary.stop_reason, StopReason::BudgetExhausted);
 
         const Problem rebuilt_problem = problem_for(evaluation_features(), evaluation_config());
         const Calibration rebuilt_calibration = evaluation_calibration(rebuilt_problem);
         const auto rebuilt = search(rebuilt_problem, rebuilt_calibration, params);
         REQUIRE(rebuilt.has_value());
-        CHECK(*rebuilt == *first);
+        CHECK_EQ(*rebuilt, *first);
     }
 
     TEST_CASE("initial population funding, partial epochs and archive counts honour the budget") {
@@ -148,7 +148,7 @@ TEST_SUITE("search") {
             const SearchSummary& summary = outcome.summary;
 
             CHECK_EQ(summary.evaluations_used, budget);
-            CHECK(summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(summary.stop_reason, StopReason::BudgetExhausted);
             CHECK_EQ(summary.restarts, 0uz);
             CHECK_EQ(summary.epochs, budget <= 16uz ? 0uz : (budget - 16uz) / 16uz);
             CHECK_EQ(summary.archive_stats.inserted_count, outcome.archive.size());
@@ -157,7 +157,7 @@ TEST_SUITE("search") {
                 summary.evaluations_used
             );
             CHECK_EQ(summary.archive_stats.evicted_count, 0uz);
-            CHECK(summary.archive_stats.truncated == false);
+            CHECK_FALSE(summary.archive_stats.truncated);
 
             if (budget <= 16uz) {
                 CHECK_EQ(outcome.archive.size(), budget);
@@ -186,12 +186,12 @@ TEST_SUITE("search") {
             const SearchSummary& summary = outcome.summary;
 
             CHECK_EQ(summary.evaluations_used, 2uz);
-            CHECK(summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(summary.stop_reason, StopReason::SearchSpaceExhausted);
             CHECK_EQ(outcome.archive.size(), 2uz);
             CHECK_EQ(summary.archive_stats.inserted_count, 2uz);
             CHECK_EQ(summary.archive_stats.duplicate_count, 0uz);
             CHECK_EQ(summary.archive_stats.evicted_count, 0uz);
-            CHECK(summary.archive_stats.truncated == false);
+            CHECK_FALSE(summary.archive_stats.truncated);
             CHECK_EQ(summary.epochs, 0uz);
 
             CHECK_EQ(outcome.feasible_top_k.size(), 2uz);
@@ -218,7 +218,7 @@ TEST_SUITE("search") {
             const EvaluatedCandidate single_optimum = ranked_feasible(single_all, 1).front();
 
             CHECK_EQ(outcome.summary.evaluations_used, 2uz);
-            CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::BudgetExhausted);
             CHECK_EQ(outcome.summary.epochs, 1uz);
             CHECK_EQ(outcome.archive.size(), 2uz);
             CHECK_EQ(outcome.summary.archive_stats.duplicate_count, 0uz);
@@ -275,7 +275,7 @@ TEST_SUITE("search") {
             const SearchSummary& summary = outcome.summary;
 
             CHECK(outcome.feasible_top_k.empty());
-            CHECK(summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(summary.stop_reason, StopReason::BudgetExhausted);
             CHECK_EQ(summary.evaluations_used, 1uz);
             CHECK_EQ(summary.epochs, 0uz);
             CHECK_EQ(outcome.archive.size(), 1uz);
@@ -295,7 +295,7 @@ TEST_SUITE("search") {
             const SearchSummary& summary = outcome.summary;
 
             CHECK(outcome.feasible_top_k.empty());
-            CHECK(summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(summary.stop_reason, StopReason::SearchSpaceExhausted);
             CHECK_EQ(summary.evaluations_used, 2uz);
             CHECK_EQ(summary.epochs, 1uz);
             CHECK_EQ(outcome.archive.size(), 2uz);
@@ -324,10 +324,10 @@ TEST_SUITE("search") {
         // Seed 2 makes the first funded layout the infeasible A-on-right-index placement.
         const SearchOutcome outcome = search_with(problem, calibration, make_search_params(4, 3, 2, 0.01));
         CHECK_EQ(outcome.summary.evaluations_used, 2uz);
-        CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::SearchSpaceExhausted);
         REQUIRE_EQ(outcome.archive.size(), 2uz);
-        CHECK(outcome.archive.front().evaluation.feasible == false);
-        CHECK(outcome.archive.back().evaluation.feasible == true);
+        CHECK_FALSE(outcome.archive.front().evaluation.feasible);
+        CHECK(outcome.archive.back().evaluation.feasible);
         CHECK_EQ(outcome.feasible_top_k, feasible_only);
         CHECK_EQ(outcome.summary.epochs, 1uz);
     }
@@ -347,7 +347,7 @@ TEST_SUITE("search") {
         REQUIRE_EQ(expected.size(), 3uz);
 
         CHECK_EQ(outcome.summary.evaluations_used, 6uz);
-        CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::SearchSpaceExhausted);
         CHECK_EQ(outcome.summary.epochs, 0uz);
         CHECK_EQ(outcome.archive.size(), 6uz);
         CHECK_EQ(outcome.summary.archive_stats.inserted_count, 6uz);
@@ -369,11 +369,11 @@ TEST_SUITE("search") {
 
         REQUIRE_EQ(no_penalty.archive.size(), 200uz);
         REQUIRE_EQ(heavy_penalty.archive.size(), 200uz);
-        CHECK(no_penalty.archive != heavy_penalty.archive);
+        CHECK_NE(no_penalty.archive, heavy_penalty.archive);
         CHECK(no_penalty.feasible_top_k.empty());
         CHECK(heavy_penalty.feasible_top_k.empty());
-        CHECK(no_penalty.summary.stop_reason == StopReason::BudgetExhausted);
-        CHECK(heavy_penalty.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(no_penalty.summary.stop_reason, StopReason::BudgetExhausted);
+        CHECK_EQ(heavy_penalty.summary.stop_reason, StopReason::BudgetExhausted);
         CHECK_EQ(no_penalty.summary.evaluations_used, 200uz);
         CHECK_EQ(heavy_penalty.summary.evaluations_used, 200uz);
         REQUIRE(no_penalty.summary.best_loss.has_value());
@@ -400,7 +400,7 @@ TEST_SUITE("search") {
             const SearchOutcome outcome = search_with(problem, calibration, params);
             const StopReason expected_reason =
                 budget == 1uz ? StopReason::BudgetExhausted : StopReason::SearchSpaceExhausted;
-            CHECK(outcome.summary.stop_reason == expected_reason);
+            CHECK_EQ(outcome.summary.stop_reason, expected_reason);
             CHECK_EQ(outcome.summary.evaluations_used, 1uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.archive.size(), 1uz);
@@ -440,7 +440,7 @@ TEST_SUITE("search") {
         const SearchOutcome outcome = search_with(problem, calibration, params);
         REQUIRE_EQ(outcome.feasible_top_k.size(), 5uz);
         CHECK_EQ(outcome.summary.evaluations_used, 4800uz);
-        CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::BudgetExhausted);
         CHECK_EQ(outcome.feasible_top_k, expected_top_k(outcome, params.top_k));
         for (const EvaluatedCandidate& candidate : outcome.feasible_top_k) {
             CHECK(candidate.evaluation.feasible);

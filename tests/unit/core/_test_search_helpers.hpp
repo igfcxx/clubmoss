@@ -265,7 +265,7 @@ inline auto check_archive_matches_direct_evaluation(
         CHECK(problem.config().layout().accepts(candidate.layout));
         const auto evaluation = evaluate(problem, calibration, candidate.layout);
         REQUIRE(evaluation.has_value());
-        CHECK(candidate.evaluation == *evaluation);
+        CHECK_EQ(candidate.evaluation, *evaluation);
     }
 }
 

@@ -220,7 +220,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(16);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::SearchSpaceExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 2uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -236,7 +236,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(12, 3);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::SearchSpaceExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 6uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -252,7 +252,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(1);
             const SearchOutcome outcome = require_search(zero_zone, zero_calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::BudgetExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 1uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.archive.size(), 1uz);
@@ -262,7 +262,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(5);
             const SearchOutcome outcome = require_search(zero_zone, zero_calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::SearchSpaceExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 1uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.archive.size(), 1uz);
@@ -279,7 +279,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(budget, 3, 2);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::SearchSpaceExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::SearchSpaceExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 59uz);
             CHECK_EQ(outcome.summary.epochs, 18uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -301,7 +301,7 @@ TEST_SUITE("search-controls") {
             CHECK_EQ(last.reserved, 0uz);
             CHECK_EQ(last.epochs, 18uz);
             CHECK_EQ(last.budget_total, 60uz);
-            CHECK(progress.snapshots[progress.snapshots.size() - 2] == last);
+            CHECK_EQ(progress.snapshots[progress.snapshots.size() - 2], last);
             check_outcome_accounting(problem, calibration, params, outcome);
         }
 
@@ -309,7 +309,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(59, 3, 2);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::BudgetExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 59uz);
             CHECK_EQ(outcome.summary.epochs, 18uz);
             REQUIRE_EQ(outcome.archive.size(), 24uz);
@@ -324,7 +324,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(1000);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::EpochStagnation);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::EpochStagnation);
             CHECK_EQ(outcome.summary.evaluations_used, 6uz);
             CHECK_EQ(outcome.summary.epochs, 2uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -338,7 +338,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(1000);
             const SearchOutcome outcome = require_search(limit_one, limit_one_calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::EpochStagnation);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::EpochStagnation);
             CHECK_EQ(outcome.summary.evaluations_used, 4uz);
             CHECK_EQ(outcome.summary.epochs, 1uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -351,7 +351,7 @@ TEST_SUITE("search-controls") {
             const SearchParams params = make_search_params(1000);
             const SearchOutcome outcome = require_search(capped, capped_calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::EpochStagnation);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::EpochStagnation);
             CHECK_EQ(outcome.summary.evaluations_used, 8uz);
             CHECK_EQ(outcome.summary.epochs, 3uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -365,7 +365,7 @@ TEST_SUITE("search-controls") {
         const Calibration prefix_calibration = evaluation_calibration(prefix_problem);
         const SearchOutcome prefix = require_search(prefix_problem, prefix_calibration, params);
 
-        CHECK(prefix.summary.stop_reason == StopReason::EpochStagnation);
+        CHECK_EQ(prefix.summary.stop_reason, StopReason::EpochStagnation);
         CHECK_EQ(prefix.summary.evaluations_used, 6uz);
         CHECK_EQ(prefix.summary.epochs, 2uz);
         CHECK_EQ(prefix.summary.restarts, 0uz);
@@ -376,7 +376,7 @@ TEST_SUITE("search-controls") {
         const SearchOutcome restarted =
             require_search(restarted_problem, restarted_calibration, params);
 
-        CHECK(restarted.summary.stop_reason == StopReason::RestartStagnation);
+        CHECK_EQ(restarted.summary.stop_reason, StopReason::RestartStagnation);
         CHECK_EQ(restarted.summary.evaluations_used, 18uz);
         CHECK_EQ(restarted.summary.epochs, 6uz);
         CHECK_EQ(restarted.summary.restarts, 2uz);
@@ -396,7 +396,7 @@ TEST_SUITE("search-controls") {
             const Calibration calibration = evaluation_calibration(problem);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::EpochStagnation);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::EpochStagnation);
             CHECK_EQ(outcome.summary.evaluations_used, 2uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -408,7 +408,7 @@ TEST_SUITE("search-controls") {
             const Calibration calibration = evaluation_calibration(problem);
             const SearchOutcome outcome = require_search(problem, calibration, params);
 
-            CHECK(outcome.summary.stop_reason == StopReason::RestartStagnation);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::RestartStagnation);
             CHECK_EQ(outcome.summary.evaluations_used, 6uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 2uz);
@@ -421,7 +421,7 @@ TEST_SUITE("search-controls") {
             const SearchParams capped = make_search_params(4);
             const SearchOutcome outcome = require_search(problem, calibration, capped);
 
-            CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::BudgetExhausted);
             CHECK_EQ(outcome.summary.evaluations_used, 4uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 1uz);
@@ -462,7 +462,7 @@ TEST_SUITE("search-controls") {
             const bool improved = *outcome.summary.best_loss < *restart_snapshot->best_loss;
             const StopReason expected =
                 improved ? StopReason::EpochStagnation : StopReason::RestartStagnation;
-            CHECK(outcome.summary.stop_reason == expected);
+            CHECK_EQ(outcome.summary.stop_reason, expected);
             if (expected == StopReason::EpochStagnation) {
                 saw_epoch_stagnation = true;
             } else {
@@ -544,7 +544,7 @@ TEST_SUITE("search-controls") {
             hooks.monotonic_clock_ms = clock.hook();
             const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-            CHECK(outcome.summary.stop_reason == StopReason::TimeLimitExceeded);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::TimeLimitExceeded);
             CHECK_EQ(outcome.summary.evaluations_used, 2uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -557,7 +557,7 @@ TEST_SUITE("search-controls") {
             repeated_hooks.monotonic_clock_ms = repeated_clock.hook();
             const SearchOutcome repeated =
                 require_search(problem, calibration, params, repeated_hooks);
-            CHECK(repeated == outcome);
+            CHECK_EQ(repeated, outcome);
             CHECK_EQ(repeated_clock.calls, clock.calls);
         }
 
@@ -569,7 +569,7 @@ TEST_SUITE("search-controls") {
             hooks.monotonic_clock_ms = clock.hook();
             const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-            CHECK(outcome.summary.stop_reason == StopReason::TimeLimitExceeded);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::TimeLimitExceeded);
             CHECK_EQ(outcome.summary.evaluations_used, 0uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -588,7 +588,7 @@ TEST_SUITE("search-controls") {
             hooks.monotonic_clock_ms = clock.hook();
             const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-            CHECK(outcome.summary.stop_reason == StopReason::TimeLimitExceeded);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::TimeLimitExceeded);
             CHECK_EQ(outcome.summary.evaluations_used, 4uz);
             CHECK_EQ(outcome.summary.epochs, 1uz);
             CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -610,19 +610,19 @@ TEST_SUITE("search-controls") {
 
         const auto result = search(problem, calibration, params, hooks);
         REQUIRE_FALSE(result.has_value());
-        CHECK(result.error().category == CoreErrorCategory::InternalError);
-        CHECK(result.error().code == CoreErrorCode::MonotonicClockMissing);
+        CHECK_EQ(result.error().category, CoreErrorCategory::InternalError);
+        CHECK_EQ(result.error().code, CoreErrorCode::MonotonicClockMissing);
         CHECK_EQ(result.error().context.field_path, "hooks.monotonic_clock_ms");
         CHECK_EQ(to_string(result.error().code), "monotonic_clock_missing");
         CHECK(progress.snapshots.empty());
-        CHECK(calibration == before);
+        CHECK_EQ(calibration, before);
 
         SearchParams invalid = params;
         invalid.time_limit_ms = 0;
         const auto invalid_result = search(problem, calibration, invalid, hooks);
         REQUIRE_FALSE(invalid_result.has_value());
-        CHECK(invalid_result.error().category == CoreErrorCategory::InvalidSearchParams);
-        CHECK(invalid_result.error().code == CoreErrorCode::TimeLimitNotPositive);
+        CHECK_EQ(invalid_result.error().category, CoreErrorCategory::InvalidSearchParams);
+        CHECK_EQ(invalid_result.error().code, CoreErrorCode::TimeLimitNotPositive);
     }
 
     TEST_CASE("an absent time limit never calls the clock hook") {
@@ -635,7 +635,7 @@ TEST_SUITE("search-controls") {
         const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
         CHECK_EQ(clock.calls, 0uz);
-        CHECK(outcome.summary.stop_reason == StopReason::EpochStagnation);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::EpochStagnation);
         CHECK_EQ(outcome.summary.evaluations_used, 4uz);
         check_outcome_accounting(problem, calibration, params, outcome);
     }
@@ -652,7 +652,7 @@ TEST_SUITE("search-controls") {
         hooks.cancel_requested = cancel.hook();
         const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-        CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::Cancelled);
         CHECK_EQ(outcome.summary.evaluations_used, 0uz);
         CHECK_EQ(outcome.summary.epochs, 0uz);
         CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -678,7 +678,7 @@ TEST_SUITE("search-controls") {
             const SearchOutcome outcome =
                 require_search(problem, calibration, limited, hooks);
 
-            CHECK(outcome.summary.stop_reason == StopReason::TimeLimitExceeded);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::TimeLimitExceeded);
             CHECK_EQ(outcome.summary.evaluations_used, 2uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(clock.calls, 6uz);
@@ -692,7 +692,7 @@ TEST_SUITE("search-controls") {
             const SearchOutcome outcome =
                 require_search(problem, calibration, params, hooks);
 
-            CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+            CHECK_EQ(outcome.summary.stop_reason, StopReason::Cancelled);
             CHECK_EQ(outcome.summary.evaluations_used, 2uz);
             CHECK_EQ(outcome.summary.epochs, 0uz);
             CHECK_EQ(cancel.calls, 5uz);
@@ -709,7 +709,7 @@ TEST_SUITE("search-controls") {
         hooks.cancel_requested = cancel.hook();
         const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-        CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::Cancelled);
         CHECK_EQ(outcome.summary.evaluations_used, 2uz);
         CHECK_EQ(outcome.summary.epochs, 0uz);
         CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -729,7 +729,7 @@ TEST_SUITE("search-controls") {
         const SearchParams params = make_search_params(1000);
         const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-        CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::Cancelled);
         CHECK_EQ(outcome.summary.evaluations_used, 2uz);
         CHECK_EQ(outcome.summary.epochs, 0uz);
         CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -753,7 +753,7 @@ TEST_SUITE("search-controls") {
         repeated_hooks.cancel_requested = repeated_cancel.hook();
         const SearchOutcome repeated =
             require_search(problem, calibration, params, repeated_hooks);
-        CHECK(repeated == outcome);
+        CHECK_EQ(repeated, outcome);
         CHECK_EQ(repeated_cancel.calls, cancel.calls);
     }
 
@@ -766,7 +766,7 @@ TEST_SUITE("search-controls") {
         const SearchParams params = make_search_params(1000, 3);
         const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-        CHECK(outcome.summary.stop_reason == StopReason::Cancelled);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::Cancelled);
         CHECK_EQ(outcome.summary.evaluations_used, 4uz);
         CHECK_EQ(outcome.summary.epochs, 1uz);
         CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -780,7 +780,7 @@ TEST_SUITE("search-controls") {
         const Calibration calibration = evaluation_calibration(problem);
         const SearchParams params = make_search_params(1000);
         const SearchOutcome baseline = require_search(problem, calibration, params);
-        CHECK(baseline.summary.stop_reason == StopReason::RestartStagnation);
+        CHECK_EQ(baseline.summary.stop_reason, StopReason::RestartStagnation);
         CHECK_EQ(baseline.summary.evaluations_used, 8uz);
         CHECK_EQ(baseline.summary.epochs, 2uz);
         CHECK_EQ(baseline.summary.restarts, 1uz);
@@ -790,7 +790,7 @@ TEST_SUITE("search-controls") {
         RunHooks hooks;
         hooks.progress = progress.hook();
         const SearchOutcome observed = require_search(problem, calibration, params, hooks);
-        CHECK(observed == baseline);
+        CHECK_EQ(observed, baseline);
         check_outcome_accounting(problem, calibration, params, observed);
 
         struct ExpectedFields {
@@ -814,7 +814,7 @@ TEST_SUITE("search-controls") {
         for (uz index = 0; index < expected.size(); ++index) {
             CAPTURE(index);
             const ProgressSnapshot& snapshot = progress.snapshots[index];
-            CHECK(snapshot.phase == RunPhase::Search);
+            CHECK_EQ(snapshot.phase, RunPhase::Search);
             CHECK_EQ(snapshot.completed, expected[index].completed);
             CHECK_EQ(snapshot.reserved, expected[index].reserved);
             CHECK_EQ(snapshot.epochs, expected[index].epochs);
@@ -838,7 +838,7 @@ TEST_SUITE("search-controls") {
             noisy.snapshots.push_back(copy);
         };
         const SearchOutcome mutated_copy = require_search(problem, calibration, params, noisy_hooks);
-        CHECK(mutated_copy == baseline);
+        CHECK_EQ(mutated_copy, baseline);
         CHECK_EQ(noisy.snapshots.size(), expected.size());
     }
 
@@ -851,7 +851,7 @@ TEST_SUITE("search-controls") {
         hooks.progress = progress.hook();
         const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
 
-        CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(outcome.summary.stop_reason, StopReason::BudgetExhausted);
         CHECK_EQ(outcome.summary.evaluations_used, 17uz);
         CHECK_EQ(outcome.summary.epochs, 0uz);
         CHECK_EQ(outcome.summary.restarts, 0uz);
@@ -868,7 +868,7 @@ TEST_SUITE("search-controls") {
         CHECK_EQ(progress.snapshots[4].completed, 17uz);
         CHECK_EQ(progress.snapshots[4].reserved, 0uz);
         for (const ProgressSnapshot& snapshot : progress.snapshots) {
-            CHECK(snapshot.phase == RunPhase::Search);
+            CHECK_EQ(snapshot.phase, RunPhase::Search);
             CHECK_EQ(snapshot.budget_total, params.evaluation_budget);
             CHECK_LE(snapshot.completed + snapshot.reserved, params.evaluation_budget);
         }
@@ -891,7 +891,7 @@ TEST_SUITE("search-controls") {
             hooks.cancel_requested = cancel.hook();
             hooks.progress = progress.hook();
             const SearchOutcome outcome = require_search(problem, calibration, params, hooks);
-            CHECK(calibration == frozen);
+            CHECK_EQ(calibration, frozen);
             CHECK_GT(cancel.calls, 0uz);
             CHECK_GT(progress.snapshots.size(), 0uz);
             return outcome;
@@ -899,15 +899,15 @@ TEST_SUITE("search-controls") {
 
         const SearchOutcome first = run_with_hooks();
         const SearchOutcome second = run_with_hooks();
-        CHECK(first == second);
-        CHECK(calibration == frozen);
+        CHECK_EQ(first, second);
+        CHECK_EQ(calibration, frozen);
         CHECK_EQ(calibration.evaluations_used, frozen.evaluations_used);
 
         SearchParams baseline_params = params;
         baseline_params.time_limit_ms = std::nullopt;
         const SearchOutcome baseline = require_search(problem, calibration, baseline_params);
-        CHECK(first == baseline);
-        CHECK(first.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(first, baseline);
+        CHECK_EQ(first.summary.stop_reason, StopReason::BudgetExhausted);
         CHECK_EQ(first.summary.evaluations_used, 100uz);
         check_outcome_accounting(problem, calibration, params, first);
     }
