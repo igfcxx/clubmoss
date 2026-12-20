@@ -151,12 +151,10 @@ TEST_SUITE("evaluation") {
         }
         CHECK_EQ(
             evaluation.normalized_at(MetricSlot{Language::Chinese, MetricId::DisCost}).normalized,
-            doctest::Approx(0.25)
-        );
+            doctest::Approx(0.25));
         CHECK_EQ(
             evaluation.contributions.at(slot_of(Language::Chinese, MetricId::SeqCost)),
-            doctest::Approx(0.1)
-        );
+            doctest::Approx(0.1));
         CHECK_EQ(evaluation.contribution_at(Language::Chinese, MetricId::KeyCost), doctest::Approx(0.25));
         CHECK_EQ(evaluation.contribution_at(Language::English, MetricId::SeqCost), 0.0);
         CHECK_EQ(evaluation.normalized_at(Language::English, MetricId::SeqCost).normalized, doctest::Approx(0.5));

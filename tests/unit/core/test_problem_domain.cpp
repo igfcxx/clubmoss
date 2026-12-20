@@ -35,20 +35,16 @@ TEST_SUITE("problem") {
     TEST_CASE("SHA-256 matches published vectors and streaming matches one-shot input") {
         CHECK_EQ(
             sha256("").to_hex(),
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        );
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
         CHECK_EQ(
             sha256("abc").to_hex(),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         CHECK_EQ(
             sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq").to_hex(),
-            "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
-        );
+            "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
         CHECK_EQ(
             sha256("The quick brown fox jumps over the lazy dog").to_hex(),
-            "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
-        );
+            "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592");
 
         Sha256 incremental;
         incremental.update("a");
@@ -72,8 +68,7 @@ TEST_SUITE("problem") {
         }
         CHECK_EQ(
             repeated.finish().to_hex(),
-            "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
-        );
+            "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
 
         const Digest256 digest = sha256("abc");
         CHECK_EQ(digest.to_hex().size(), 64uz);
@@ -104,16 +99,14 @@ TEST_SUITE("problem") {
         CHECK_FALSE(all_zero_hex(first->calibration_domain_id().to_hex()));
         CHECK_EQ(
             first->calibration_domain_id().to_hex(),
-            first->calibration_domain_id().value.to_hex()
-        );
+            first->calibration_domain_id().value.to_hex());
         CHECK_EQ(
             first->calibration_domain_id(),
             compute_calibration_domain_id(
                 first->config().layout(),
                 first->corpus(),
                 first->config().metric()
-            )
-        );
+            ));
         CHECK_EQ(CALIBRATION_POLICY.seed, CALIBRATION_SEED);
         CHECK_EQ(CALIBRATION_POLICY.algorithm_version, CALIBRATION_ALGORITHM_VERSION);
         CHECK_EQ(CALIBRATION_POLICY.numeric_policy_version, NUMERIC_POLICY_VERSION);
@@ -143,8 +136,7 @@ TEST_SUITE("problem") {
         CHECK_EQ(changed_problem->calibration_domain_id(), base->calibration_domain_id());
         CHECK_NE(
             changed_problem->config().weights().at(Language::English, MetricId::KeyCost),
-            base->config().weights().at(Language::English, MetricId::KeyCost)
-        );
+            base->config().weights().at(Language::English, MetricId::KeyCost));
 
         // Search parameters are not an input to problem identity at all.
         SearchParams params{};
@@ -159,8 +151,7 @@ TEST_SUITE("problem") {
                 base->corpus(),
                 base->config().metric()
             ),
-            base->calibration_domain_id()
-        );
+            base->calibration_domain_id());
     }
 
     TEST_CASE("calibration domain identity changes with layout constraints, corpus content or metric parameters") {

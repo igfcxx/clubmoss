@@ -154,8 +154,7 @@ TEST_SUITE("search") {
             CHECK_EQ(summary.archive_stats.inserted_count, outcome.archive.size());
             CHECK_EQ(
                 summary.archive_stats.inserted_count + summary.archive_stats.duplicate_count,
-                summary.evaluations_used
-            );
+                summary.evaluations_used);
             CHECK_EQ(summary.archive_stats.evicted_count, 0uz);
             CHECK_FALSE(summary.archive_stats.truncated);
 
@@ -381,8 +380,7 @@ TEST_SUITE("search") {
         CHECK_EQ(*no_penalty.summary.best_loss, doctest::Approx(expected_best_loss(no_penalty.archive, 0.0)));
         CHECK_EQ(
             *heavy_penalty.summary.best_loss,
-            doctest::Approx(expected_best_loss(heavy_penalty.archive, 1000.0))
-        );
+            doctest::Approx(expected_best_loss(heavy_penalty.archive, 1000.0)));
         CHECK_GT(*heavy_penalty.summary.best_loss, *no_penalty.summary.best_loss);
         check_archive_matches_direct_evaluation(problem, calibration, no_penalty.archive);
         check_archive_matches_direct_evaluation(problem, calibration, heavy_penalty.archive);
@@ -449,8 +447,7 @@ TEST_SUITE("search") {
         CHECK_EQ(*outcome.summary.best_loss, doctest::Approx(expected_best_loss(outcome.archive, params.flaw_penalty)));
         CHECK_EQ(
             outcome.summary.archive_stats.inserted_count + outcome.summary.archive_stats.duplicate_count,
-            outcome.summary.evaluations_used
-        );
+            outcome.summary.evaluations_used);
         CHECK_EQ(outcome.archive.size(), outcome.summary.archive_stats.inserted_count);
 
         const EvaluatedCandidate& search_best = outcome.feasible_top_k.front();

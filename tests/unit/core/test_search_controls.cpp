@@ -189,8 +189,7 @@ auto check_outcome_accounting(
     CHECK_EQ(summary.archive_stats.inserted_count, outcome.archive.size());
     CHECK_EQ(
         summary.archive_stats.inserted_count + summary.archive_stats.duplicate_count,
-        summary.evaluations_used
-    );
+        summary.evaluations_used);
     CHECK_EQ(summary.archive_stats.evicted_count, 0uz);
     CHECK_FALSE(summary.archive_stats.truncated);
     CHECK_EQ(outcome.feasible_top_k, expected_top_k(outcome, params.top_k));
@@ -203,8 +202,7 @@ auto check_outcome_accounting(
         REQUIRE(summary.best_loss.has_value());
         CHECK_EQ(
             *summary.best_loss,
-            doctest::Approx(expected_best_loss(outcome.archive, params.flaw_penalty))
-        );
+            doctest::Approx(expected_best_loss(outcome.archive, params.flaw_penalty)));
     }
     check_archive_matches_direct_evaluation(problem, calibration, outcome.archive);
 }

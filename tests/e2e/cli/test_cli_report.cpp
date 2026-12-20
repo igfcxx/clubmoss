@@ -183,8 +183,7 @@ auto check_language_evaluation(
         CHECK_EQ(normalized[metric], doctest::Approx(expected_normalized).epsilon(1e-12));
         CHECK_EQ(
             contributions[metric],
-            doctest::Approx(weights[metric] * normalized[metric]).epsilon(1e-12)
-        );
+            doctest::Approx(weights[metric] * normalized[metric]).epsilon(1e-12));
         contribution_sum += contributions[metric];
     }
 
@@ -246,8 +245,7 @@ auto check_evaluation_block(const TomlTable& block, const TomlTable& root) -> vo
     const double english_sum = check_language_evaluation(block, "english", language_weights(root, "english"));
     CHECK_EQ(
         get_real(block, "total_score"),
-        doctest::Approx(chinese_sum + english_sum).epsilon(1e-12)
-    );
+        doctest::Approx(chinese_sum + english_sum).epsilon(1e-12));
     const std::int64_t chinese_violations = get_int(sub_table(block, "chinese"), "violation_count");
     const std::int64_t english_violations = get_int(sub_table(block, "english"), "violation_count");
     CHECK_EQ(get_int(block, "violation_count"), chinese_violations + english_violations);
@@ -371,12 +369,10 @@ auto check_full_config(const TomlTable& root) -> void {
     const TomlTable& small_zone = as_table(zones[1], "mutable_zones");
     CHECK_EQ(
         get_ints(big_zone, "positions"),
-        (std::vector<std::int64_t>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 24, 25, 26})
-    );
+        (std::vector<std::int64_t>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 24, 25, 26}));
     CHECK_EQ(
         get_array(big_zone, "values").size(),
-        22U
-    );
+        22U);
     std::vector<std::string> big_values;
     for (const TomlValue& value : get_array(big_zone, "values")) {
         big_values.push_back(as_string(value, "values"));
@@ -386,8 +382,7 @@ auto check_full_config(const TomlTable& root) -> void {
         (std::vector<std::string>{
             "A", "B", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
             "N", "O", "P", "Q", "R", "S", "T", "U", "W", "Y",
-        })
-    );
+        }));
     CHECK_EQ(get_ints(small_zone, "positions"), (std::vector<std::int64_t>{20, 21, 22, 23}));
     std::vector<std::string> small_values;
     for (const TomlValue& value : get_array(small_zone, "values")) {
@@ -402,8 +397,7 @@ auto check_full_config(const TomlTable& root) -> void {
             9, 5, 3, 6, 7, 9, 6, 3, 5, 9,
             1, 0, 0, 0, 5, 5, 0, 0, 0, 1,
             8, 8, 6, 4, 9, 6, 4, 6, 8, 8,
-        })
-    );
+        }));
     const auto& coordinates = get_array(metric, "coordinates");
     REQUIRE_EQ(coordinates.size(), 30U);
     CHECK_EQ(as_real(as_array(coordinates[0], "coordinates")[0]), 0.0);
@@ -414,16 +408,13 @@ auto check_full_config(const TomlTable& root) -> void {
     REQUIRE_EQ(fingers.size(), 30U);
     CHECK_EQ(
         std::vector<std::int64_t>(fingers.begin(), fingers.begin() + 10),
-        (std::vector<std::int64_t>{0, 1, 2, 3, 3, 6, 7, 8, 9, 9})
-    );
+        (std::vector<std::int64_t>{0, 1, 2, 3, 3, 6, 7, 8, 9, 9}));
     CHECK_EQ(
         std::vector<std::int64_t>(fingers.begin() + 10, fingers.begin() + 20),
-        (std::vector<std::int64_t>{0, 1, 2, 3, 3, 6, 7, 8, 9, 9})
-    );
+        (std::vector<std::int64_t>{0, 1, 2, 3, 3, 6, 7, 8, 9, 9}));
     CHECK_EQ(
         std::vector<std::int64_t>(fingers.begin() + 20, fingers.end()),
-        (std::vector<std::int64_t>{0, 1, 2, 3, 3, 6, 7, 8, 9, 9})
-    );
+        (std::vector<std::int64_t>{0, 1, 2, 3, 3, 6, 7, 8, 9, 9}));
     CHECK_EQ(get_array(metric, "finger_bases").size(), 10U);
     const auto& pain_levels = get_array(metric, "pain_levels");
     REQUIRE_EQ(pain_levels.size(), 30U);
@@ -439,12 +430,10 @@ auto check_full_config(const TomlTable& root) -> void {
     const TomlTable& limits = sub_table(config, "limits");
     CHECK_EQ(
         get_reals(limits, "finger_use_limits"),
-        (std::vector<double>{0.12, 0.16, 0.25, 0.25, 100.0, 100.0, 0.25, 0.25, 0.16, 0.12})
-    );
+        (std::vector<double>{0.12, 0.16, 0.25, 0.25, 100.0, 100.0, 0.25, 0.25, 0.16, 0.12}));
     CHECK_EQ(
         get_reals(limits, "finger_mov_limits"),
-        (std::vector<double>{0.12, 0.16, 0.25, 0.25, 100.0, 100.0, 0.25, 0.25, 0.16, 0.12})
-    );
+        (std::vector<double>{0.12, 0.16, 0.25, 0.25, 100.0, 100.0, 0.25, 0.25, 0.16, 0.12}));
     CHECK_EQ(get_real(limits, "hand_use_imbalance_limit"), 0.025);
     CHECK_EQ(get_real(limits, "hand_mov_imbalance_limit"), 0.05);
     CHECK_EQ(get_int(limits, "allowed_pain_level"), 3);
@@ -633,8 +622,7 @@ auto expect_evaluation_matches(
             CHECK_EQ(normalized[metric_index], evaluation.normalized[slot.index()].normalized);
             CHECK_EQ(
                 clamp_counts[metric_index],
-                static_cast<std::int64_t>(evaluation.normalized[slot.index()].clamp_count)
-            );
+                static_cast<std::int64_t>(evaluation.normalized[slot.index()].clamp_count));
             CHECK_EQ(contributions[metric_index], evaluation.contributions[slot.index()]);
         }
         const auto& vetoes = get_array(table, "vetoes");
@@ -683,8 +671,7 @@ auto expect_report_matches_run_result(
     CHECK_EQ(get_int(search, "evaluation_budget"), static_cast<std::int64_t>(expected.params().evaluation_budget));
     CHECK_EQ(
         get_string(search, "evaluation_budget_source"),
-        std::string{option_source_token(sources.evaluation_budget)}
-    );
+        std::string{option_source_token(sources.evaluation_budget)});
     CHECK_EQ(get_int(search, "top_k"), static_cast<std::int64_t>(expected.params().top_k));
     CHECK_EQ(get_string(search, "top_k_source"), std::string{option_source_token(sources.top_k)});
     CHECK_EQ(get_real(search, "flaw_penalty"), expected.params().flaw_penalty);
@@ -693,8 +680,7 @@ auto expect_report_matches_run_result(
     CHECK_EQ(get_int(search, "time_limit_ms"), 0);
     CHECK_EQ(
         get_string(search, "time_limit_ms_source"),
-        std::string{option_source_token(sources.time_limit_ms)}
-    );
+        std::string{option_source_token(sources.time_limit_ms)});
 
     const SearchSummary& summary = expected.search();
     const TomlTable& summary_table = sub_table(root, "summary");
@@ -702,22 +688,18 @@ auto expect_report_matches_run_result(
     CHECK_EQ(get_int(summary_table, "requested_k"), static_cast<std::int64_t>(expected.params().top_k));
     CHECK_EQ(
         get_int(summary_table, "feasible_count"),
-        static_cast<std::int64_t>(expected.ranked_candidates().size())
-    );
+        static_cast<std::int64_t>(expected.ranked_candidates().size()));
     CHECK_EQ(get_int(summary_table, "epochs"), static_cast<std::int64_t>(summary.epochs));
     CHECK_EQ(get_int(summary_table, "restarts"), static_cast<std::int64_t>(summary.restarts));
     CHECK_EQ(
         get_int(summary_table, "archive_inserted_count"),
-        static_cast<std::int64_t>(summary.archive_stats.inserted_count)
-    );
+        static_cast<std::int64_t>(summary.archive_stats.inserted_count));
     CHECK_EQ(
         get_int(summary_table, "archive_duplicate_count"),
-        static_cast<std::int64_t>(summary.archive_stats.duplicate_count)
-    );
+        static_cast<std::int64_t>(summary.archive_stats.duplicate_count));
     CHECK_EQ(
         get_int(summary_table, "archive_evicted_count"),
-        static_cast<std::int64_t>(summary.archive_stats.evicted_count)
-    );
+        static_cast<std::int64_t>(summary.archive_stats.evicted_count));
     CHECK_EQ(get_bool(summary_table, "archive_truncated"), summary.archive_stats.truncated);
     CHECK_EQ(has_member(summary_table, "best_loss"), summary.best_loss.has_value());
     if (summary.best_loss.has_value()) {
@@ -727,8 +709,7 @@ auto expect_report_matches_run_result(
     const TomlTable& evaluations = sub_table(root, "evaluations");
     CHECK_EQ(
         get_int(evaluations, "calibration"),
-        static_cast<std::int64_t>(expected.stats().calibration_evaluations)
-    );
+        static_cast<std::int64_t>(expected.stats().calibration_evaluations));
     CHECK_EQ(get_int(evaluations, "search"), static_cast<std::int64_t>(expected.stats().search_evaluations));
 
     const TomlTable& timings = sub_table(root, "timings");
@@ -777,8 +758,7 @@ auto expect_report_matches_run_result(
         const TomlTable& key = as_table(fixed_keys[index], "fixed_keys");
         CHECK_EQ(
             get_int(key, "pos"),
-            static_cast<std::int64_t>(expected_config.layout().fixed_keys()[index].pos.index())
-        );
+            static_cast<std::int64_t>(expected_config.layout().fixed_keys()[index].pos.index()));
         CHECK_EQ(get_string(key, "val"), std::string(1, expected_config.layout().fixed_keys()[index].val.raw()));
     }
     const auto& zones = get_array(layout, "mutable_zones");
@@ -824,8 +804,7 @@ auto expect_report_matches_run_result(
         for (std::size_t column = 0; column < 30; ++column) {
             CHECK_EQ(
                 as_int(level_row[column]),
-                static_cast<std::int64_t>(std::to_underlying(expected_metric.pain_levels()[row][column]))
-            );
+                static_cast<std::int64_t>(std::to_underlying(expected_metric.pain_levels()[row][column])));
         }
     }
     CHECK_EQ(get_reals(metric, "pain_costs"), std::vector<double>(
@@ -846,8 +825,7 @@ auto expect_report_matches_run_result(
     CHECK_EQ(get_real(limits, "hand_mov_imbalance_limit"), expected_limits.hand_mov_imbalance_limit());
     CHECK_EQ(
         get_int(limits, "allowed_pain_level"),
-        static_cast<std::int64_t>(std::to_underlying(expected_limits.allowed_pain_level()))
-    );
+        static_cast<std::int64_t>(std::to_underlying(expected_limits.allowed_pain_level())));
     CHECK_EQ(get_int(limits, "top_k_ngrams"), static_cast<std::int64_t>(expected_limits.top_k_ngrams()));
     for (const auto [language, name] :
          {std::pair{Language::Chinese, "chinese"}, std::pair{Language::English, "english"}}) {
@@ -862,8 +840,7 @@ auto expect_report_matches_run_result(
     CHECK_EQ(get_int(engine, "max_epochs"), static_cast<std::int64_t>(expected_engine.max_epochs()));
     CHECK_EQ(
         get_int(engine, "epoch_stagnation_limit"),
-        static_cast<std::int64_t>(expected_engine.epoch_stagnation_limit())
-    );
+        static_cast<std::int64_t>(expected_engine.epoch_stagnation_limit()));
     CHECK_EQ(get_int(engine, "max_restarts"), static_cast<std::int64_t>(expected_engine.max_restarts()));
 
     const BaselineResult& baseline = expected.baseline();
@@ -927,8 +904,7 @@ TEST_CASE("the minimal bilingual example writes a complete versioned report in s
         (std::vector<std::string>{
             "seed", "seed_source", "evaluation_budget", "evaluation_budget_source", "top_k", "top_k_source",
             "flaw_penalty", "flaw_penalty_source", "time_limit_ms", "time_limit_ms_source",
-        })
-    );
+        }));
     const std::vector<std::string> summary_keys = scalar_keys(report.text, "[summary]", "[evaluations]");
     const std::vector<std::string> expected_summary_prefix{
         "stop_reason", "requested_k", "feasible_count", "epochs", "restarts",
@@ -947,8 +923,7 @@ TEST_CASE("the minimal bilingual example writes a complete versioned report in s
         (std::vector<std::string>{
             "validation_problem_ms", "calibration_ms", "baseline_ms", "search_ms",
             "ranking_finalization_ms", "total_ms", "cli_elapsed_ms",
-        })
-    );
+        }));
 
     // The default limits reject QWERTY and the default search budget finds no feasible candidate
     // in this tiny synthetic fixture. Zero feasible candidates is a successful run without a

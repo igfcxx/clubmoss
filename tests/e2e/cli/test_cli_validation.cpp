@@ -325,8 +325,7 @@ TEST_CASE("a missing report parent or directory destination is report-unwritable
     CHECK(directory_names(directory_report).empty());
     CHECK_EQ(
         directory_names(temp.path()),
-        (std::vector<std::string>{"enumerable-config.toml", "report-directory"})
-    );
+        (std::vector<std::string>{"enumerable-config.toml", "report-directory"}));
 }
 
 TEST_CASE("an atomic replace failure preserves the previous report and removes its temp file") {
@@ -359,8 +358,7 @@ TEST_CASE("an atomic replace failure preserves the previous report and removes i
     CHECK_EQ(read_text_file(report_path), previous);
     CHECK_EQ(
         directory_names(temp.path()),
-        (std::vector<std::string>{"enumerable-config.toml", "report.toml"})
-    );
+        (std::vector<std::string>{"enumerable-config.toml", "report.toml"}));
 }
 
 } // TEST_SUITE

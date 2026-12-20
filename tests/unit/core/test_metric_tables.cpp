@@ -26,20 +26,16 @@ TEST_SUITE("metric-tables") {
         CHECK_EQ(tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(1)), doctest::Approx(1.0));
         CHECK_EQ(
             tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(10)),
-            doctest::Approx(std::sqrt(1.0625))
-        );
+            doctest::Approx(std::sqrt(1.0625)));
         CHECK_EQ(
             tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(21)),
-            doctest::Approx(std::sqrt(7.0625))
-        );
+            doctest::Approx(std::sqrt(7.0625)));
         CHECK_EQ(
             tables.distance_between(KeyPos::from_index(10), KeyPos::from_index(25)),
-            doctest::Approx(std::sqrt(31.25))
-        );
+            doctest::Approx(std::sqrt(31.25)));
         CHECK_EQ(
             tables.distance_between(KeyPos::from_index(21), KeyPos::from_index(0)),
-            tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(21))
-        );
+            tables.distance_between(KeyPos::from_index(0), KeyPos::from_index(21)));
 
         CHECK_EQ(tables.base_travel(KeyPos::from_index(0)), doctest::Approx(1.0));
         CHECK_EQ(tables.base_travel(KeyPos::from_index(10)), doctest::Approx(0.25));
@@ -121,8 +117,7 @@ TEST_SUITE("metric-tables") {
         const MetricTables remapped_tables = MetricTables::from_metric(remapped_result->metric());
         CHECK_EQ(
             remapped_tables.pain_cost_between(KeyPos::from_index(0), KeyPos::from_index(3)),
-            doctest::Approx(14.0)
-        );
+            doctest::Approx(14.0));
         CHECK_EQ(remapped_tables.pain_cost_of(PainLevel::Mild), doctest::Approx(11.0));
     }
 
@@ -140,8 +135,7 @@ TEST_SUITE("metric-tables") {
                 const KeyPos second = KeyPos::from_index(b);
                 CHECK_EQ(
                     problem_result->tables().distance_between(first, second),
-                    doctest::Approx(direct.distance_between(first, second))
-                );
+                    doctest::Approx(direct.distance_between(first, second)));
                 CHECK_EQ(problem_result->tables().pain_level_between(first, second), PainLevel::No);
             }
         }

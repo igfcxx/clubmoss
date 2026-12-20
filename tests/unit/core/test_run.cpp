@@ -211,8 +211,7 @@ TEST_SUITE("run") {
         CHECK(result->baseline().evaluation.feasible);
         CHECK_EQ(
             result->baseline().evaluation,
-            evaluate(*problem, result->calibration(), Layout::qwerty()).value()
-        );
+            evaluate(*problem, result->calibration(), Layout::qwerty()).value());
         CHECK_LE(result->ranked_candidates().size(), request.params.top_k);
         CHECK_EQ(result->search().evaluations_used, result->stats().search_evaluations);
         CHECK_EQ(result->stats().calibration_evaluations, calibration->evaluations_used);
@@ -257,8 +256,7 @@ TEST_SUITE("run") {
         for (const RankedCandidate& ranked : result->ranked_candidates()) {
             CHECK_EQ(
                 ranked.candidate.evaluation,
-                evaluate(*problem, *calibration, ranked.candidate.layout).value()
-            );
+                evaluate(*problem, *calibration, ranked.candidate.layout).value());
             if (ranked.rank < *result->baseline().rank) {
                 earlier_candidate = true;
             }
@@ -406,8 +404,7 @@ TEST_SUITE("run") {
         CHECK_GT(result->search().archive_stats.duplicate_count, 0uz);
         CHECK_LT(
             result->search().archive_stats.inserted_count,
-            result->search().evaluations_used
-        );
+            result->search().evaluations_used);
 
         std::set<std::array<char, KEY_COUNT>> seen;
         for (const RankedCandidate& ranked : result->ranked_candidates()) {
@@ -426,8 +423,7 @@ TEST_SUITE("run") {
         REQUIRE(direct_search.has_value());
         CHECK_EQ(
             result->ranked_candidates(),
-            rank_feasible(direct_search->feasible_top_k, &*expected_baseline)
-        );
+            rank_feasible(direct_search->feasible_top_k, &*expected_baseline));
         CHECK_EQ(result->baseline(), *expected_baseline);
     }
 
@@ -471,8 +467,7 @@ TEST_SUITE("run") {
             CHECK_EQ(progress.snapshots, direct_progress.snapshots);
             CHECK_EQ(
                 result->ranked_candidates(),
-                rank_feasible(direct->feasible_top_k, &*expected_baseline)
-            );
+                rank_feasible(direct->feasible_top_k, &*expected_baseline));
             CHECK_EQ(result->baseline(), *expected_baseline);
             for (const ProgressSnapshot& snapshot : progress.snapshots) {
                 CHECK_EQ(snapshot.phase, RunPhase::Search);
@@ -521,8 +516,7 @@ TEST_SUITE("run") {
             CHECK_EQ(progress.snapshots, direct_progress.snapshots);
             CHECK_EQ(
                 result->ranked_candidates(),
-                rank_feasible(direct->feasible_top_k, &*expected_baseline)
-            );
+                rank_feasible(direct->feasible_top_k, &*expected_baseline));
             CHECK_EQ(result->baseline(), *expected_baseline);
             for (const ProgressSnapshot& snapshot : progress.snapshots) {
                 CHECK_EQ(snapshot.phase, RunPhase::Search);
@@ -626,8 +620,7 @@ TEST_SUITE("run") {
         CHECK(first->stats().same_semantics(second->stats()));
         CHECK_EQ(
             first->stats().calibration_evaluations,
-            second->stats().calibration_evaluations
-        );
+            second->stats().calibration_evaluations);
         CHECK_EQ(first->stats().search_evaluations, second->stats().search_evaluations);
         CHECK_GT(first->stats().calibration_evaluations, 0uz);
         CHECK_GT(first->stats().search_evaluations, 0uz);
@@ -664,8 +657,7 @@ TEST_SUITE("run") {
         REQUIRE(expected_baseline.has_value());
         CHECK_EQ(
             first->ranked_candidates(),
-            rank_feasible(direct_first->feasible_top_k, &*expected_baseline)
-        );
+            rank_feasible(direct_first->feasible_top_k, &*expected_baseline));
         CHECK_EQ(first->baseline(), *expected_baseline);
         CHECK_EQ(first->search(), direct_first->summary);
         CHECK_EQ(first->calibration(), *calibration);
