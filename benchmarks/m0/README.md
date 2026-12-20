@@ -5,8 +5,9 @@ optimization and changes no product defaults; it claims no performance win. This
 harness, config, probe and docs do not alter product semantics, CLI options, evaluation budgets,
 diagnostics, report fields, or report ordering.
 
-The measured baseline is the unmodified release behavior from before the review fixes,
-remeasured after those semantics and quality fixes. That release already includes the previously
+The measured baseline is the release behavior of the post-review code at measured commit `dbb7740`,
+which includes the review semantics and quality fixes and no ticket-08 optimization. That release
+already includes the previously
 implemented targeted per-slot extrema calibration from ticket 02 (C1-shaped) and linear membership
 find (S2-shaped). Therefore C1 is not a future conditional candidate against this baseline; S1 and
 other optimizations remain unimplemented. This is the lead's disposition/clarification of the

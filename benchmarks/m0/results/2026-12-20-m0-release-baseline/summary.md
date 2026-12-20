@@ -1,6 +1,6 @@
 # Clubmoss M0 release performance baseline — `2026-12-20-m0-release-baseline`
 
-**Decision: ticket 08 adds no optimization and claims no win.** This ticket establishes an uninstrumented release-binary baseline and evidence bundle only. The measured baseline is the unmodified release behavior from before the review fixes, remeasured after those semantics and quality fixes. It already includes preexisting targeted per-slot extrema calibration from ticket 02 (C1-shaped) and linear membership find (S2-shaped). Therefore C1 is not a future conditional candidate against this baseline; S1 and other optimizations remain unimplemented.
+**Decision: ticket 08 adds no optimization and claims no win.** This ticket establishes an uninstrumented release-binary baseline and evidence bundle only. The measured baseline is the release behavior of the post-review code at measured commit `dbb7740`, which includes the review semantics and quality fixes and no ticket-08 optimization. It already includes preexisting targeted per-slot extrema calibration from ticket 02 (C1-shaped) and linear membership find (S2-shaped). Therefore C1 is not a future conditional candidate against this baseline; S1 and other optimizations remain unimplemented.
 
 ## Scope and protocol
 
