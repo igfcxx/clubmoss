@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/common/detail/_splitmix64.hpp"
 #include "core/config.hpp"
 #include "core/corpus.hpp"
 #include "core/errors.hpp"
@@ -19,34 +20,9 @@ namespace clubmoss {
 
 namespace {
 
-constexpr std::uint64_t SPLITMIX_GAMMA = 0x9E3779B97F4A7C15ULL;
-
-auto mix64(std::uint64_t value) noexcept -> std::uint64_t {
-    value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9ULL;
-    value = (value ^ (value >> 27)) * 0x94D049BB133111EBULL;
-    return value ^ (value >> 31);
-}
-
-class SlotRng {
-public:
-    explicit SlotRng(std::uint64_t seed) noexcept : state_(seed) {}
-
-    auto next() noexcept -> std::uint64_t {
-        state_ += SPLITMIX_GAMMA;
-        return mix64(state_);
-    }
-
-    auto below(uz bound) noexcept -> uz {
-        return static_cast<uz>(next() % static_cast<std::uint64_t>(bound));
-    }
-
-private:
-    std::uint64_t state_;
-};
-
 auto slot_seed(MetricSlot slot) noexcept -> std::uint64_t {
     const std::uint64_t index = static_cast<std::uint64_t>(slot.index()) + 1;
-    return mix64(CALIBRATION_POLICY.seed ^ (SPLITMIX_GAMMA * index));
+    return detail::mix64(CALIBRATION_POLICY.seed ^ (detail::SPLITMIX64_GAMMA * index));
 }
 
 auto internal_error(CoreErrorCode code, MetricSlot slot) -> CoreError {
@@ -180,7 +156,7 @@ auto layout_space_size(const LayoutPlan& plan, uz limit) noexcept -> std::option
     return total;
 }
 
-auto random_layout(const LayoutPlan& plan, SlotRng& rng) -> Layout {
+auto random_layout(const LayoutPlan& plan, detail::SplitMix64& rng) -> Layout {
     std::array<KeyVal, KEY_COUNT> values{};
     for (const Key& key : plan.fixed_keys()) {
         values[key.pos.index()] = key.val;
@@ -198,7 +174,7 @@ auto random_layout(const LayoutPlan& plan, SlotRng& rng) -> Layout {
     return *Layout::from_values(values);
 }
 
-auto mutate_layout(const Layout& layout, const LayoutPlan& plan, SlotRng& rng) -> Layout {
+auto mutate_layout(const Layout& layout, const LayoutPlan& plan, detail::SplitMix64& rng) -> Layout {
     const auto& zones = plan.zones();
     std::array<KeyVal, KEY_COUNT> values = layout.values();
     const Zone& zone = zones[rng.below(zones.size())];
@@ -306,7 +282,7 @@ auto compute_searched_extrema(
     if (budget == 0) {
         return std::unexpected(internal_error(CoreErrorCode::CalibrationRangeInvalid, slot));
     }
-    SlotRng rng(slot_seed(slot));
+    detail::SplitMix64 rng(slot_seed(slot));
     Layout minimum_layout = random_layout(plan, rng);
     Layout maximum_layout = minimum_layout;
     fp minimum = evaluate(minimum_layout);

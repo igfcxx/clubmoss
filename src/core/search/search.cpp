@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/common/detail/_splitmix64.hpp"
 #include "core/config.hpp"
 #include "core/errors.hpp"
 #include "core/evaluation.hpp"
@@ -21,40 +22,6 @@
 namespace clubmoss {
 
 namespace {
-
-constexpr std::uint64_t SPLITMIX_GAMMA = 0x9E3779B97F4A7C15ULL;
-
-auto mix64(std::uint64_t value) noexcept -> std::uint64_t {
-    value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9ULL;
-    value = (value ^ (value >> 27)) * 0x94D049BB133111EBULL;
-    return value ^ (value >> 31);
-}
-
-/// SplitMix64 stream with rejection-sampled bounded draws, so modulo bias never enters layout choices.
-class SearchRng {
-public:
-    explicit SearchRng(std::uint64_t seed) noexcept : state_(seed) {}
-
-    auto next() noexcept -> std::uint64_t {
-        state_ += SPLITMIX_GAMMA;
-        return mix64(state_);
-    }
-
-    /// Precondition: `bound > 0`.
-    auto below(const uz bound) noexcept -> uz {
-        const auto divisor = static_cast<std::uint64_t>(bound);
-        const std::uint64_t threshold = (0 - divisor) % divisor;
-        for (;;) {
-            const std::uint64_t value = next();
-            if (value >= threshold) {
-                return static_cast<uz>(value % divisor);
-            }
-        }
-    }
-
-private:
-    std::uint64_t state_;
-};
 
 auto checked_multiply(const std::uint64_t left, const std::uint64_t right)
     -> std::optional<std::uint64_t> {
@@ -85,7 +52,7 @@ auto legal_space_size(const LayoutPlan& plan) -> std::optional<std::uint64_t> {
 }
 
 /// Draws one layout by Fisher-Yates shuffling every zone independently from the seeded stream.
-auto random_layout(const LayoutPlan& plan, SearchRng& rng) -> Layout {
+auto random_layout(const LayoutPlan& plan, detail::SplitMix64& rng) -> Layout {
     std::array<KeyVal, KEY_COUNT> values{};
     for (const Key& key : plan.fixed_keys()) {
         values[key.pos.index()] = key.val;
@@ -131,7 +98,7 @@ auto enumerate_layouts(const LayoutPlan& plan) -> std::vector<Layout> {
 
 /// Enumerates a small space completely; a large space gets at most `mu` unique random layouts and a
 /// bounded number of attempts, mirroring legacy initialization without unbounded retries.
-auto initial_layouts(const LayoutPlan& plan, const uz mu, SearchRng& rng) -> std::vector<Layout> {
+auto initial_layouts(const LayoutPlan& plan, const uz mu, detail::SplitMix64& rng) -> std::vector<Layout> {
     if (const auto size = legal_space_size(plan); size.has_value() and *size <= mu) {
         return enumerate_layouts(plan);
     }
@@ -151,7 +118,7 @@ auto initial_layouts(const LayoutPlan& plan, const uz mu, SearchRng& rng) -> std
 }
 
 /// Precondition: `plan.zones()` is not empty.
-auto mutate_layout(const Layout& layout, const LayoutPlan& plan, SearchRng& rng) -> Layout {
+auto mutate_layout(const Layout& layout, const LayoutPlan& plan, detail::SplitMix64& rng) -> Layout {
     const std::vector<Zone>& zones = plan.zones();
     uz total_positions = 0;
     for (const Zone& zone : zones) {
@@ -255,7 +222,7 @@ auto search(
     const fp flaw_penalty = params.flaw_penalty;
     const std::optional<std::uint64_t> space_size = legal_space_size(plan);
 
-    SearchRng rng(params.seed);
+    detail::SplitMix64 rng(params.seed);
     SearchSummary summary;
     std::vector<EvaluatedCandidate> archive;
     std::set<std::array<char, KEY_COUNT>> archived_layouts;
