@@ -53,6 +53,7 @@ enum class CoreErrorCode : std::uint8_t {
     CalibrationRangeInvalid,
     ConstantRangeDeviation,
     InternalInvariantViolation,
+    LanguageSlotMismatch,
 };
 
 /// Structured location data; never contains user-facing prose.

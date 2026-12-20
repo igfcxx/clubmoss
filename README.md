@@ -147,6 +147,11 @@ must be at least `retained_occurrences` and positive. For character tables both 
 the sum of all character counts. Frequencies and retention ratios are derived only from the integer
 counts and totals by the core; the file has no frequency fields. Entry order is canonicalized by
 count descending and then ASCII sequence ascending. The core does not truncate input.
+The language label is part of each validated profile: only `Language::Chinese` and
+`Language::English` are accepted, and invalid labels fail with `invalid-features` / `out_of_range`.
+`BilingualCorpus::from_profiles` requires the Chinese slot to hold the Chinese profile and the
+English slot to hold the English profile; swapped or duplicated slots fail with
+`invalid-features` / `language_slot_mismatch`.
 
 ## Configuration file
 
@@ -259,7 +264,9 @@ Validated values are immutable value types: their data is private and reachable 
 `BilingualCorpus::from_profiles`, `MetricTables::from_metric`, and `Problem::build` (also exposed
 as `build_problem`). In particular, `Config`, its nested values, `BilingualCorpus`, `MetricTables`,
 and `Problem` cannot be aggregate-initialized, default-constructed, or mutated through public
-fields. Read them with accessors:
+fields. `BilingualCorpus::from_profiles` returns `std::expected<BilingualCorpus, CoreError>` and
+rejects profiles whose language labels do not match their Chinese and English slots. Read them with
+accessors:
 
 ```cpp
 const clubmoss::Problem& problem = *result;

@@ -229,17 +229,20 @@ auto Problem::build(const BilingualFeatures& features, const ConfigDraft& config
         });
     }
 
-    BilingualCorpus corpus = BilingualCorpus::from_profiles(std::move(*chinese), std::move(*english));
+    auto corpus = BilingualCorpus::from_profiles(std::move(*chinese), std::move(*english));
+    if (not corpus.has_value()) {
+        return std::unexpected(std::move(corpus.error()));
+    }
     MetricTables tables = MetricTables::from_metric(config->metric());
     CalibrationDomainId domain_id = compute_calibration_domain_id(
         config->layout(),
-        corpus,
+        *corpus,
         config->metric(),
         CALIBRATION_POLICY
     );
     return Problem{
         std::move(*config),
-        std::move(corpus),
+        std::move(*corpus),
         std::move(tables),
         domain_id,
     };

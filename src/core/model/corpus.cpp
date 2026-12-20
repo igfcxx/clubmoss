@@ -17,6 +17,10 @@ auto language_name(const Language language) -> std::string_view {
     return language == Language::Chinese ? "chinese" : "english";
 }
 
+auto is_valid_language(const Language language) noexcept -> bool {
+    return language == Language::Chinese or language == Language::English;
+}
+
 auto table_name(const CorpusTable table) -> std::string_view {
     switch (table) {
         case CorpusTable::Char:
@@ -216,6 +220,14 @@ auto frequency_of(const uz count, const uz retained) -> fp {
 
 auto CorpusProfile::build(const Language language, const ProfileDraft& draft)
     -> std::expected<CorpusProfile, CoreError> {
+    if (not is_valid_language(language)) {
+        return std::unexpected(CoreError{
+            .category = CoreErrorCategory::InvalidFeatures,
+            .code = CoreErrorCode::OutOfRange,
+            .context = ErrorContext{.field_path = "language", .language = language},
+        });
+    }
+
     CorpusProfile profile;
     profile.language_ = language;
 
@@ -671,6 +683,31 @@ auto CorpusProfile::build(const Language language, const ProfileDraft& draft)
     }
 
     return profile;
+}
+
+auto BilingualCorpus::from_profiles(CorpusProfile chinese, CorpusProfile english)
+    -> std::expected<BilingualCorpus, CoreError> {
+    if (chinese.language() != Language::Chinese) {
+        return std::unexpected(CoreError{
+            .category = CoreErrorCategory::InvalidFeatures,
+            .code = CoreErrorCode::LanguageSlotMismatch,
+            .context = ErrorContext{
+                .field_path = "chinese.language",
+                .language = chinese.language(),
+            },
+        });
+    }
+    if (english.language() != Language::English) {
+        return std::unexpected(CoreError{
+            .category = CoreErrorCategory::InvalidFeatures,
+            .code = CoreErrorCode::LanguageSlotMismatch,
+            .context = ErrorContext{
+                .field_path = "english.language",
+                .language = english.language(),
+            },
+        });
+    }
+    return BilingualCorpus{std::move(chinese), std::move(english)};
 }
 
 } // namespace clubmoss

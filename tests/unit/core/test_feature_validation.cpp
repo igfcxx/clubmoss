@@ -434,4 +434,51 @@ TEST_SUITE("corpus") {
         CHECK_EQ(failed.error().context.table, CorpusTable::Pair);
         CHECK_EQ(failed.error().context.field_path, "english.pair_counts.entries");
     }
+
+    TEST_CASE("a profile rejects a language label outside the enum domain") {
+        for (const Language invalid : {static_cast<Language>(2), static_cast<Language>(255)}) {
+            const auto result = CorpusProfile::build(invalid, chinese_profile());
+            REQUIRE_FALSE(result.has_value());
+            CHECK_EQ(result.error().category, CoreErrorCategory::InvalidFeatures);
+            CHECK_EQ(result.error().code, CoreErrorCode::OutOfRange);
+            CHECK_EQ(result.error().context.field_path, "language");
+            CHECK_EQ(result.error().context.language, invalid);
+            CHECK_FALSE(result.error().context.table.has_value());
+        }
+    }
+
+    TEST_CASE("a bilingual corpus accepts only profiles in their matching language slots") {
+        const auto chinese = CorpusProfile::build(Language::Chinese, chinese_profile());
+        const auto english = CorpusProfile::build(Language::English, english_profile());
+        REQUIRE(chinese.has_value());
+        REQUIRE(english.has_value());
+
+        const auto matching = BilingualCorpus::from_profiles(*chinese, *english);
+        REQUIRE(matching.has_value());
+        CHECK_EQ(matching->chinese().language(), Language::Chinese);
+        CHECK_EQ(matching->english().language(), Language::English);
+        CHECK_EQ(matching->chinese().char_totals().retained_occurrences, 5uz);
+        CHECK_EQ(matching->english().char_totals().retained_occurrences, 5uz);
+
+        const auto swapped = BilingualCorpus::from_profiles(*english, *chinese);
+        REQUIRE_FALSE(swapped.has_value());
+        CHECK_EQ(swapped.error().category, CoreErrorCategory::InvalidFeatures);
+        CHECK_EQ(swapped.error().code, CoreErrorCode::LanguageSlotMismatch);
+        CHECK_EQ(to_string(swapped.error().code), "language_slot_mismatch");
+        CHECK_EQ(swapped.error().context.field_path, "chinese.language");
+        CHECK_EQ(swapped.error().context.language, Language::English);
+        CHECK_FALSE(swapped.error().context.table.has_value());
+
+        const auto wrong_english = BilingualCorpus::from_profiles(*chinese, *chinese);
+        REQUIRE_FALSE(wrong_english.has_value());
+        CHECK_EQ(wrong_english.error().code, CoreErrorCode::LanguageSlotMismatch);
+        CHECK_EQ(wrong_english.error().context.field_path, "english.language");
+        CHECK_EQ(wrong_english.error().context.language, Language::Chinese);
+
+        const auto both_wrong = BilingualCorpus::from_profiles(*english, *english);
+        REQUIRE_FALSE(both_wrong.has_value());
+        CHECK_EQ(both_wrong.error().code, CoreErrorCode::LanguageSlotMismatch);
+        CHECK_EQ(both_wrong.error().context.field_path, "chinese.language");
+        CHECK_EQ(both_wrong.error().context.language, Language::English);
+    }
 }

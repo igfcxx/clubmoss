@@ -174,10 +174,9 @@ public:
     auto operator=(const BilingualCorpus&) -> BilingualCorpus& = default;
     auto operator=(BilingualCorpus&&) noexcept -> BilingualCorpus& = default;
 
-    /// Combines two independently validated profiles.
-    [[nodiscard]] static auto from_profiles(CorpusProfile chinese, CorpusProfile english) noexcept -> BilingualCorpus {
-        return BilingualCorpus{std::move(chinese), std::move(english)};
-    }
+    /// Combines two validated profiles whose language labels match their slots.
+    [[nodiscard]] static auto from_profiles(CorpusProfile chinese, CorpusProfile english)
+        -> std::expected<BilingualCorpus, CoreError>;
 
     [[nodiscard]] auto chinese() const noexcept -> const CorpusProfile& {
         return chinese_;

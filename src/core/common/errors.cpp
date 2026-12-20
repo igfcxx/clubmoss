@@ -88,6 +88,8 @@ auto to_string(CoreErrorCode code) -> std::string_view {
             return "constant_range_deviation";
         case CoreErrorCode::InternalInvariantViolation:
             return "internal_invariant_violation";
+        case CoreErrorCode::LanguageSlotMismatch:
+            return "language_slot_mismatch";
     }
     return "internal_invariant_violation";
 }
