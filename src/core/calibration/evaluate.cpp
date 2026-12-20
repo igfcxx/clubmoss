@@ -139,6 +139,12 @@ auto top_k_ngrams(const std::span<const NgramFreqEntry<N>> table, const uz k)
     return selected;
 }
 
+/// Veto thresholds compare intended values, not rounded arithmetic: a value inside numeric policy 1
+/// tolerance of its threshold is equal to it; only a larger excess is a violation.
+auto exceeds_threshold(const fp actual, const fp threshold) noexcept -> bool {
+    return actual > threshold and not within_tolerance(actual, threshold);
+}
+
 auto build_veto_report(
     const Problem& problem,
     const Layout& layout,
@@ -159,7 +165,7 @@ auto build_veto_report(
         }
         const fp actual = usage.finger_usage[index];
         const fp threshold = limits.finger_use_limits()[index];
-        if (actual > threshold) {
+        if (exceeds_threshold(actual, threshold)) {
             report.violations.push_back(VetoViolation{
                 .rule = VetoRule::FingerUsage,
                 .finger = finger,
@@ -169,7 +175,7 @@ auto build_veto_report(
         }
     }
     const fp hand_usage_deviation = std::abs(usage.left_usage - 0.5);
-    if (hand_usage_deviation > limits.hand_use_imbalance_limit()) {
+    if (exceeds_threshold(hand_usage_deviation, limits.hand_use_imbalance_limit())) {
         report.violations.push_back(VetoViolation{
             .rule = VetoRule::HandUsageImbalance,
             .actual = hand_usage_deviation,
@@ -187,7 +193,7 @@ auto build_veto_report(
             }
             const fp actual = usage.finger_movement[index] / raw_costs.dis_cost;
             const fp threshold = limits.finger_mov_limits()[index];
-            if (actual > threshold) {
+            if (exceeds_threshold(actual, threshold)) {
                 report.violations.push_back(VetoViolation{
                     .rule = VetoRule::FingerMovementShare,
                     .finger = finger,
@@ -197,7 +203,7 @@ auto build_veto_report(
             }
         }
         const fp hand_movement_deviation = std::abs(usage.left_movement / raw_costs.dis_cost - 0.5);
-        if (hand_movement_deviation > limits.hand_mov_imbalance_limit()) {
+        if (exceeds_threshold(hand_movement_deviation, limits.hand_mov_imbalance_limit())) {
             report.violations.push_back(VetoViolation{
                 .rule = VetoRule::HandMovementImbalance,
                 .actual = hand_movement_deviation,
@@ -209,7 +215,7 @@ auto build_veto_report(
     // Top-k n-gram pain: one entry is one veto even when both trigram segments exceed the threshold.
     const fp allowed_pain_cost = tables.pain_cost_of(limits.allowed_pain_level());
     const auto record_pain = [&report, allowed_pain_cost](const auto& entry, const fp actual) {
-        if (actual > allowed_pain_cost) {
+        if (exceeds_threshold(actual, allowed_pain_cost)) {
             VetoViolation violation{
                 .rule = VetoRule::NgramPain,
                 .actual = actual,

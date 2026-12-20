@@ -17,10 +17,16 @@
 namespace clubmoss {
 
 /// One slot's Min-Max normalization result.
+///
+/// A `Constant` range returns all zeros when raw is within tolerance of the constant and is a
+/// `CalibrationMismatch` otherwise. A degenerate `Searched` range (`min == max`) is nonconstant:
+/// raw within tolerance of the sampled value returns all zeros; raw below it returns
+/// `normalized = 0, clamp_count = 1` (`unclamped = 0`); raw above it returns
+/// `normalized = 1, clamp_count = 1` (`unclamped = 1`). It never raises `ConstantRangeDeviation`.
 struct NormalizedValue {
-    fp unclamped{}; ///< `(raw - min) / (max - min)`; zero for constant and within-tolerance degenerate ranges.
-    fp normalized{}; ///< Clamped into `[0, 1]`.
-    uz clamp_count{}; ///< Zero or one: whether the raw value fell outside the range.
+    fp unclamped{}; ///< `(raw - min) / (max - min)`; zero for constant and degenerate boundary values.
+    fp normalized{}; ///< Final value clamped into `[0, 1]`.
+    uz clamp_count{}; ///< Zero or one: whether normalization clamped the raw value.
 
     auto operator==(const NormalizedValue&) const -> bool = default;
 };
@@ -107,6 +113,8 @@ struct Evaluation {
 /// Failure order: calibration domain mismatch, layout not accepted by the plan, malformed or missing
 /// calibration slot/range, non-finite raw cost, and constant-range deviation. No numeric state is
 /// modified and no partial `Evaluation` is returned on failure. Triggered vetoes are not errors.
+/// Veto thresholds are exclusive: `actual` violates only when it is greater than `threshold` and
+/// not within the numeric policy tolerance of it. See `NormalizedValue` for degenerate range policy.
 [[nodiscard]] auto evaluate(const Problem& problem, const Calibration& calibration, const Layout& layout)
     -> std::expected<Evaluation, CoreError>;
 

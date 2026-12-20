@@ -50,7 +50,9 @@ struct BaselineResult {
 /// are excluded. When `baseline` is non-null, a feasible baseline is ranked as one entrant together
 /// with the candidates and occupies a rank, which is stored in `baseline->rank`; the returned vector
 /// holds only candidates. An infeasible baseline gets an empty rank and does not enter the ranking.
-/// The output order is deterministic and independent of input order.
+/// This function does not deduplicate candidates by layout: every feasible input is retained, so
+/// callers forming the final unique ranking must deduplicate feasible candidates by layout content
+/// before ranking. The output order is deterministic and independent of input order.
 [[nodiscard]] auto rank_feasible(
     std::vector<EvaluatedCandidate> candidates,
     BaselineResult* baseline = nullptr
