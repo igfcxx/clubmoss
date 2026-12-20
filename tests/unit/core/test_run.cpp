@@ -11,9 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "_test_evaluation_helpers.hpp"
-#include "_test_fixture_helpers.hpp"
-#include "_test_search_helpers.hpp"
 #include "core/calibration.hpp"
 #include "core/config.hpp"
 #include "core/errors.hpp"
@@ -23,6 +20,10 @@
 #include "core/run.hpp"
 #include "core/search.hpp"
 #include "core/types.hpp"
+
+#include "_test_evaluation_helpers.hpp"
+#include "_test_fixture_helpers.hpp"
+#include "_test_search_helpers.hpp"
 
 namespace {
 

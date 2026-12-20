@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "cli/io/toml.hpp"
+
 #include "_test_cli_helpers.hpp"
 
 namespace clubmoss::testing {

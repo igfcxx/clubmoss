@@ -8,8 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include "_test_evaluation_helpers.hpp"
-#include "_test_fixture_helpers.hpp"
 #include "core/calibration.hpp"
 #include "core/config.hpp"
 #include "core/errors.hpp"
@@ -18,6 +16,9 @@
 #include "core/metric.hpp"
 #include "core/numeric.hpp"
 #include "core/problem.hpp"
+
+#include "_test_evaluation_helpers.hpp"
+#include "_test_fixture_helpers.hpp"
 
 namespace {
 

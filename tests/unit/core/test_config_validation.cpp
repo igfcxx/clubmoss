@@ -4,10 +4,11 @@
 #include <cstdint>
 #include <limits>
 
-#include "_test_fixture_helpers.hpp"
 #include "core/config.hpp"
 #include "core/errors.hpp"
 #include "core/layout.hpp"
+
+#include "_test_fixture_helpers.hpp"
 
 namespace {
 

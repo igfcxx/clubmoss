@@ -7,7 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include "_test_search_helpers.hpp"
 #include "core/calibration.hpp"
 #include "core/config.hpp"
 #include "core/corpus.hpp"
@@ -18,6 +17,8 @@
 #include "core/ranking.hpp"
 #include "core/search.hpp"
 #include "core/types.hpp"
+
+#include "_test_search_helpers.hpp"
 
 namespace {
 

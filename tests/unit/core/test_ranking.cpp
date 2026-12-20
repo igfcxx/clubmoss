@@ -6,8 +6,6 @@
 #include <utility>
 #include <vector>
 
-#include "_test_evaluation_helpers.hpp"
-#include "_test_fixture_helpers.hpp"
 #include "core/calibration.hpp"
 #include "core/config.hpp"
 #include "core/errors.hpp"
@@ -15,6 +13,9 @@
 #include "core/layout.hpp"
 #include "core/problem.hpp"
 #include "core/ranking.hpp"
+
+#include "_test_evaluation_helpers.hpp"
+#include "_test_fixture_helpers.hpp"
 
 namespace {
 

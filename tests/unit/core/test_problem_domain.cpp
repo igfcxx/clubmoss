@@ -6,12 +6,13 @@
 #include <string>
 #include <string_view>
 
-#include "_test_fixture_helpers.hpp"
 #include "core/calibration.hpp"
 #include "core/digest.hpp"
 #include "core/errors.hpp"
 #include "core/problem.hpp"
 #include "core/search.hpp"
+
+#include "_test_fixture_helpers.hpp"
 
 namespace {
 
