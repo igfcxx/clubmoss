@@ -33,7 +33,7 @@ auto all_zero_hex(const std::string& text) -> bool {
 
 TEST_SUITE("problem") {
 
-    TEST_CASE("SHA-256 matches published vectors and streaming matches one-shot input") {
+    TEST_CASE("sha-256 matches published vectors and streaming matches one-shot input") {
         CHECK_EQ(
             sha256("").to_hex(),
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
