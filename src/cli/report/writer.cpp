@@ -173,6 +173,8 @@ auto write_file(
         error = GetLastError();
         return std::unexpected(make_error(temp.path, "cannot seek to the elapsed field in", win32_reason(error)));
     }
+    // Acceptance boundary: sample after the complete body is written and flushed. Patching this
+    // self-referential field, the final flush, close, and atomic replace happen afterward.
     const std::string elapsed = elapsed_text(start);
     error = write_all(temp.handle, elapsed.data(), elapsed.size());
     if (error != ERROR_SUCCESS) {
@@ -323,6 +325,8 @@ auto write_file(
         error = errno;
         return std::unexpected(make_error(temp.path, "cannot flush report temp file", errno_reason(error)));
     }
+    // Acceptance boundary: sample after the complete body is written and flushed. Patching this
+    // self-referential field, the final flush, close, and atomic replace happen afterward.
     const std::string elapsed = elapsed_text(start);
     error = write_at(temp.descriptor, elapsed.data(), elapsed.size(), document.cli_elapsed_offset);
     if (error != 0) {

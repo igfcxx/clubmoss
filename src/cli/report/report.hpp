@@ -38,9 +38,11 @@ struct ReportDocument {
 /// Formats a nonnegative millisecond value as a right-aligned fixed-width TOML float field.
 [[nodiscard]] auto format_cli_elapsed_field(fp elapsed_ms) -> std::string;
 
-/// Writes the report to a unique temp file in the destination directory, patches its elapsed
-/// field from the monotonic clock, flushes/closes it, and replaces the destination atomically.
-/// On failure the destination is untouched and the temp file is removed.
+/// Writes the report to a unique temp file in the destination directory and flushes the complete
+/// body. Samples elapsed time there, then patches that field, flushes/closes the file, and replaces
+/// the destination atomically. The patch, final flush, close, and replace are excluded from the
+/// sampled value (lead-approved acceptance boundary for this self-measurement). On failure the
+/// destination is untouched and the temp file is removed.
 [[nodiscard]] auto write_report_atomically(
     const std::filesystem::path& destination,
     const ReportDocument& document,

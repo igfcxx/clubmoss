@@ -274,10 +274,9 @@ auto run(const ParsedArgs& args, const std::chrono::steady_clock::time_point sta
     return 0;
 }
 
-auto entry_point(int argc, char** argv) -> int {
+auto entry_point(int argc, char** argv, const std::chrono::steady_clock::time_point start) -> int {
     std::ios::sync_with_stdio(false);
     try {
-        const auto start = std::chrono::steady_clock::now();
         auto parsed = parse_args(argc, argv);
         if (not parsed.has_value()) {
             print_cli_error(parsed.error());
@@ -302,6 +301,7 @@ auto entry_point(int argc, char** argv) -> int {
 #ifdef _WIN32
 
 auto wmain(int argc, wchar_t** argv) -> int {
+    const auto start = std::chrono::steady_clock::now();
     try {
         std::vector<std::string> arguments;
         arguments.reserve(argc > 0 ? static_cast<std::size_t>(argc) : 0);
@@ -319,7 +319,7 @@ auto wmain(int argc, wchar_t** argv) -> int {
         for (std::string& argument : arguments) {
             pointers.push_back(argument.data());
         }
-        return entry_point(static_cast<int>(pointers.size()), pointers.data());
+        return entry_point(static_cast<int>(pointers.size()), pointers.data(), start);
     } catch (const std::exception& exception) {
         print_internal_error(exception.what());
         return 1;
@@ -332,7 +332,8 @@ auto wmain(int argc, wchar_t** argv) -> int {
 #else
 
 auto main(int argc, char** argv) -> int {
-    return entry_point(argc, argv);
+    const auto start = std::chrono::steady_clock::now();
+    return entry_point(argc, argv, start);
 }
 
 #endif

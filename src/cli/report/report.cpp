@@ -539,12 +539,8 @@ auto append_inputs(std::string& out, const ReportContext& context) -> void {
 
 auto append_search(std::string& out, const SearchParams& params, const SearchOptionSources& sources) -> void {
     out += "[search]\n";
-    if (params.seed <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
-        append_uint(out, "seed", params.seed);
-    } else {
-        // TOML integers are signed 64-bit; preserve the full uint64 range as a decimal string.
-        append_string(out, "seed", std::to_string(params.seed));
-    }
+    // Keep the schema stable across the uint64 range: TOML integers are signed 64-bit.
+    append_string(out, "seed", std::to_string(params.seed));
     append_string(out, "seed_source", source_token(sources.seed));
     append_uint(out, "evaluation_budget", params.evaluation_budget);
     append_string(out, "evaluation_budget_source", source_token(sources.evaluation_budget));
