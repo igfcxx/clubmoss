@@ -96,6 +96,18 @@ inline auto zero_zone_config() -> ConfigDraft {
     return config;
 }
 
+/// Limits tight enough that random layouts of the hand-calculated fixture are infeasible, so the
+/// flaw penalty has visible selection pressure while report totals stay unchanged.
+inline auto penalty_sensitive_config() -> ConfigDraft {
+    ConfigDraft config = evaluation_config();
+    config.limits.finger_use_limits.fill(0.2);
+    config.limits.finger_mov_limits.fill(0.2);
+    config.limits.hand_use_imbalance_limit = 0.2;
+    config.limits.hand_mov_imbalance_limit = 0.1;
+    config.limits.allowed_pain_level = 1;
+    return config;
+}
+
 /// Bilingual features whose ten top-row keys all have distinct character counts. The gram tables
 /// stay from the valid fixture and only refer to keys whose values are unchanged in number.
 inline auto search_features() -> BilingualFeatures {
@@ -191,7 +203,10 @@ inline auto ranked_feasible(std::vector<EvaluatedCandidate> candidates, const uz
         return rank_before(left, right);
     });
     if (candidates.size() > limit) {
-        candidates.resize(limit);
+        candidates.erase(
+            candidates.begin() + static_cast<std::ptrdiff_t>(limit),
+            candidates.end()
+        );
     }
     return candidates;
 }

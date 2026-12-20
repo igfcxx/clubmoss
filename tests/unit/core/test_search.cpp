@@ -295,8 +295,8 @@ TEST_SUITE("search") {
         const std::vector<EvaluatedCandidate> feasible_only = ranked_feasible(all, 5);
         REQUIRE_EQ(feasible_only.size(), 1uz);
 
-        const SearchParams params = make_search_params(4, 3, 0, 0.01);
-        const SearchOutcome outcome = search_with(problem, calibration, params);
+        // Seed 2 makes the first funded layout the infeasible A-on-right-index placement.
+        const SearchOutcome outcome = search_with(problem, calibration, make_search_params(4, 3, 2, 0.01));
         CHECK_EQ(outcome.summary.evaluations_used, 4uz);
         CHECK(outcome.summary.stop_reason == StopReason::BudgetExhausted);
         REQUIRE_EQ(outcome.archive.size(), 2uz);
@@ -329,6 +329,34 @@ TEST_SUITE("search") {
         CHECK_EQ(outcome.feasible_top_k, expected);
         CHECK_EQ(outcome.feasible_top_k, expected_top_k(outcome, params.top_k));
         check_archive_matches_direct_evaluation(problem, calibration, outcome.archive);
+    }
+
+    TEST_CASE("flaw penalty steers selection without entering archived candidate scores") {
+        const Problem problem = problem_for(evaluation_features(), penalty_sensitive_config());
+        const Calibration calibration = evaluation_calibration(problem);
+        const SearchOutcome no_penalty = search_with(problem, calibration, make_search_params(200, 3, 0, 0.0));
+        const SearchOutcome heavy_penalty =
+            search_with(problem, calibration, make_search_params(200, 3, 0, 1000.0));
+
+        REQUIRE_EQ(no_penalty.archive.size(), 200uz);
+        REQUIRE_EQ(heavy_penalty.archive.size(), 200uz);
+        CHECK(no_penalty.archive != heavy_penalty.archive);
+        CHECK(no_penalty.feasible_top_k.empty());
+        CHECK(heavy_penalty.feasible_top_k.empty());
+        CHECK(no_penalty.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK(heavy_penalty.summary.stop_reason == StopReason::BudgetExhausted);
+        CHECK_EQ(no_penalty.summary.evaluations_used, 200uz);
+        CHECK_EQ(heavy_penalty.summary.evaluations_used, 200uz);
+        REQUIRE(no_penalty.summary.best_loss.has_value());
+        REQUIRE(heavy_penalty.summary.best_loss.has_value());
+        CHECK_EQ(*no_penalty.summary.best_loss, doctest::Approx(expected_best_loss(no_penalty.archive, 0.0)));
+        CHECK_EQ(
+            *heavy_penalty.summary.best_loss,
+            doctest::Approx(expected_best_loss(heavy_penalty.archive, 1000.0))
+        );
+        CHECK_GT(*heavy_penalty.summary.best_loss, *no_penalty.summary.best_loss);
+        check_archive_matches_direct_evaluation(problem, calibration, no_penalty.archive);
+        check_archive_matches_direct_evaluation(problem, calibration, heavy_penalty.archive);
     }
 
     TEST_CASE("a zero-zone space ends after its only layout has been evaluated") {
