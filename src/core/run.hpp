@@ -64,6 +64,11 @@ public:
     auto operator=(const RunResult&) -> RunResult& = default;
     auto operator=(RunResult&&) noexcept -> RunResult& = default;
 
+    /// Semantic result equality: compares effective config/params, calibration, baseline and its
+    /// rank, ranked candidates and ranks, search summary, and both evaluation counts. Only the
+    /// observed stage durations in `stats` are excluded.
+    [[nodiscard]] auto operator==(const RunResult& other) const -> bool;
+
     [[nodiscard]] auto config() const noexcept -> const Config& {
         return config_;
     }
@@ -91,11 +96,6 @@ public:
     [[nodiscard]] auto stats() const noexcept -> const RunStats& {
         return stats_;
     }
-
-    /// Semantic result equality: compares effective config/params, calibration, baseline and its
-    /// rank, ranked candidates and ranks, search summary, and both evaluation counts. Only the
-    /// observed stage durations in `stats` are excluded.
-    [[nodiscard]] auto operator==(const RunResult& other) const -> bool;
 
 private:
     friend struct detail::RunResultAccess;
