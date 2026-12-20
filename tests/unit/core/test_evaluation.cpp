@@ -86,6 +86,34 @@ auto topk_problem() -> Problem {
     return std::move(*problem);
 }
 
+auto rounded_usage_features() -> BilingualFeatures {
+    BilingualFeatures features = evaluation_features();
+    features.chinese.char_counts = make_char_table({{'A', 11}, {'B', 8}, {'C', 6}, {'D', 1}});
+    features.chinese.pair_counts = make_gram_table({gram({" ", " "}, 1)});
+    features.english.pair_counts = make_gram_table({gram({" ", " "}, 1)});
+    return features;
+}
+
+auto rounded_movement_features() -> BilingualFeatures {
+    BilingualFeatures features = evaluation_features();
+    features.chinese.pair_counts = make_gram_table({
+        gram({"A", "B"}, 1),
+        gram({" ", " "}, 2),
+    });
+    features.english.pair_counts = make_gram_table({gram({" ", " "}, 1)});
+    return features;
+}
+
+auto rounded_movement_config() -> ConfigDraft {
+    ConfigDraft config = evaluation_config();
+    config.metric.fingers[10] = std::to_underlying(Finger::LeftIndex);
+    config.metric.fingers[24] = std::to_underlying(Finger::LeftMiddle);
+    config.metric.coordinates[10] = {1.0, 0.0};
+    config.metric.coordinates[24] = {1.0, 1.0};
+    config.metric.finger_bases.fill({0.0, 0.0});
+    return config;
+}
+
 } // anonymous namespace
 
 TEST_SUITE("evaluation") {
@@ -490,8 +518,7 @@ TEST_SUITE("evaluation") {
 
         SUBCASE("beyond the limit reports finger actual and threshold in the English report") {
             ConfigDraft config = evaluation_config();
-            config.limits.finger_use_limits[std::to_underlying(Finger::RightMiddle)] =
-                std::nextafter(1.0, 0.0);
+            config.limits.finger_use_limits[std::to_underlying(Finger::RightMiddle)] = 0.999;
             const auto problem = build_problem(evaluation_features(), config);
             REQUIRE(problem.has_value());
             const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
@@ -549,7 +576,7 @@ TEST_SUITE("evaluation") {
 
         SUBCASE("beyond the limit reports the English hand usage deviation") {
             ConfigDraft config = evaluation_config();
-            config.limits.hand_use_imbalance_limit = std::nextafter(0.5, 0.0);
+            config.limits.hand_use_imbalance_limit = 0.499;
             const auto problem = build_problem(evaluation_features(), config);
             REQUIRE(problem.has_value());
             const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
@@ -585,8 +612,7 @@ TEST_SUITE("evaluation") {
 
         SUBCASE("a share beyond the limit reports finger actual and threshold") {
             ConfigDraft config = evaluation_config();
-            config.limits.finger_mov_limits[std::to_underlying(Finger::LeftIndex)] =
-                std::nextafter(0.625, 0.0);
+            config.limits.finger_mov_limits[std::to_underlying(Finger::LeftIndex)] = 0.624;
             const auto problem = build_problem(evaluation_features(), config);
             REQUIRE(problem.has_value());
             const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
@@ -607,8 +633,7 @@ TEST_SUITE("evaluation") {
 
         SUBCASE("an English movement share beyond the limit is reported in the English report") {
             ConfigDraft config = evaluation_config();
-            config.limits.finger_mov_limits[std::to_underlying(Finger::RightMiddle)] =
-                std::nextafter(1.0, 0.0);
+            config.limits.finger_mov_limits[std::to_underlying(Finger::RightMiddle)] = 0.999;
             const auto problem = build_problem(evaluation_features(), config);
             REQUIRE(problem.has_value());
             const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
@@ -662,7 +687,7 @@ TEST_SUITE("evaluation") {
 
         SUBCASE("beyond the limit reports the English movement deviation") {
             ConfigDraft config = evaluation_config();
-            config.limits.hand_mov_imbalance_limit = std::nextafter(0.5, 0.0);
+            config.limits.hand_mov_imbalance_limit = 0.499;
             const auto problem = build_problem(evaluation_features(), config);
             REQUIRE(problem.has_value());
             const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
@@ -678,6 +703,115 @@ TEST_SUITE("evaluation") {
             CHECK(violation.keys.empty());
             CHECK_EQ(violation.actual, doctest::Approx(0.5));
             CHECK_EQ(violation.threshold, config.limits.hand_mov_imbalance_limit);
+        }
+    }
+
+    TEST_CASE("rounded usage ratios at a threshold pass while clearly exceeding thresholds still vetoes") {
+        const Layout qwerty = Layout::qwerty();
+
+        SUBCASE("finger usage and hand usage imbalance at their limits pass despite upward rounding") {
+            ConfigDraft config = evaluation_config();
+            config.metric.fingers.fill(std::to_underlying(Finger::LeftPinky));
+            const auto problem = build_problem(rounded_usage_features(), config);
+            REQUIRE(problem.has_value());
+            const auto usage = compute_usage_totals(*problem, qwerty, Language::Chinese);
+            REQUIRE(usage.has_value());
+            REQUIRE_GT(usage->finger_usage[std::to_underlying(Finger::LeftPinky)], 1.0);
+            REQUIRE_GT(std::abs(usage->left_usage - 0.5), 0.5);
+
+            const auto result = evaluate(*problem, evaluation_calibration(*problem), qwerty);
+            REQUIRE(result.has_value());
+            CHECK(result->vetoes[0].violations.empty());
+            CHECK(result->vetoes[1].violations.empty());
+            CHECK_EQ(result->violation_count, 0uz);
+            CHECK(result->feasible);
+        }
+
+        SUBCASE("finger usage and hand usage imbalance clearly beyond their limits still veto") {
+            BilingualFeatures features = rounded_usage_features();
+            features.english.char_counts = make_char_table({{'E', 1}, {'I', 1}});
+            ConfigDraft config = evaluation_config();
+            config.metric.fingers.fill(std::to_underlying(Finger::LeftPinky));
+            config.metric.fingers[2] = std::to_underlying(Finger::LeftRing);
+            config.metric.fingers[7] = std::to_underlying(Finger::RightIndex);
+            config.limits.finger_use_limits[std::to_underlying(Finger::LeftPinky)] = 0.999;
+            config.limits.hand_use_imbalance_limit = 0.499;
+            const auto problem = build_problem(features, config);
+            REQUIRE(problem.has_value());
+            const auto usage = compute_usage_totals(*problem, qwerty, Language::Chinese);
+            REQUIRE(usage.has_value());
+            CHECK_GT(usage->finger_usage[std::to_underlying(Finger::LeftPinky)], 1.0);
+            CHECK_GT(std::abs(usage->left_usage - 0.5), 0.5);
+
+            const auto result = evaluate(*problem, evaluation_calibration(*problem), qwerty);
+            REQUIRE(result.has_value());
+            CHECK_FALSE(result->feasible);
+            CHECK_EQ(result->violation_count, 2uz);
+            CHECK(result->vetoes[1].violations.empty());
+            REQUIRE_EQ(result->vetoes[0].violations.size(), 2uz);
+
+            const VetoViolation& finger_violation = result->vetoes[0].violations[0];
+            CHECK_EQ(finger_violation.rule, VetoRule::FingerUsage);
+            REQUIRE(finger_violation.finger.has_value());
+            CHECK_EQ(*finger_violation.finger, Finger::LeftPinky);
+            CHECK_GT(finger_violation.actual, 1.0);
+            CHECK_EQ(finger_violation.threshold, 0.999);
+            const VetoViolation& hand_violation = result->vetoes[0].violations[1];
+            CHECK_EQ(hand_violation.rule, VetoRule::HandUsageImbalance);
+            CHECK_FALSE(hand_violation.finger.has_value());
+            CHECK_GT(hand_violation.actual, 0.5);
+            CHECK_EQ(hand_violation.threshold, 0.499);
+        }
+    }
+
+    TEST_CASE("rounded movement attribution at a threshold passes while clearly exceeding it still vetoes") {
+        const Layout qwerty = Layout::qwerty();
+        const auto check_rounded_ratio = [&qwerty](const Problem& problem) {
+            const auto raw = compute_raw_costs(problem, qwerty, Language::Chinese);
+            const auto usage = compute_usage_totals(problem, qwerty, Language::Chinese);
+            REQUIRE(raw.has_value());
+            REQUIRE(usage.has_value());
+            REQUIRE_GT(raw->dis_cost, 0.0);
+            REQUIRE_GT(usage->left_movement, raw->dis_cost);
+            const fp ratio = usage->left_movement / raw->dis_cost;
+            REQUIRE_GT(ratio, 1.0);
+            REQUIRE_GT(std::abs(ratio - 0.5), 0.5);
+        };
+
+        SUBCASE("hand movement deviation at the limit passes despite upward rounding") {
+            ConfigDraft config = rounded_movement_config();
+            config.limits.hand_mov_imbalance_limit = 0.5;
+            const auto problem = build_problem(rounded_movement_features(), config);
+            REQUIRE(problem.has_value());
+            check_rounded_ratio(*problem);
+
+            const auto result = evaluate(*problem, evaluation_calibration(*problem), qwerty);
+            REQUIRE(result.has_value());
+            CHECK(result->vetoes[0].violations.empty());
+            CHECK(result->vetoes[1].violations.empty());
+            CHECK_EQ(result->violation_count, 0uz);
+            CHECK(result->feasible);
+        }
+
+        SUBCASE("hand movement deviation clearly beyond the limit still vetoes") {
+            ConfigDraft config = rounded_movement_config();
+            config.limits.hand_mov_imbalance_limit = 0.499;
+            const auto problem = build_problem(rounded_movement_features(), config);
+            REQUIRE(problem.has_value());
+            check_rounded_ratio(*problem);
+
+            const auto result = evaluate(*problem, evaluation_calibration(*problem), qwerty);
+            REQUIRE(result.has_value());
+            CHECK_FALSE(result->feasible);
+            CHECK_EQ(result->violation_count, 1uz);
+            CHECK(result->vetoes[1].violations.empty());
+            REQUIRE_EQ(result->vetoes[0].violations.size(), 1uz);
+            const VetoViolation& violation = result->vetoes[0].violations.front();
+            CHECK_EQ(violation.rule, VetoRule::HandMovementImbalance);
+            CHECK_FALSE(violation.finger.has_value());
+            CHECK(violation.keys.empty());
+            CHECK_GT(violation.actual, 0.5);
+            CHECK_EQ(violation.threshold, 0.499);
         }
     }
 
