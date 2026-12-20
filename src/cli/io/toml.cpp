@@ -8,6 +8,7 @@
 #include <limits>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -239,7 +240,7 @@ auto parse_integer_token(std::string_view token, std::size_t source_pos) -> std:
         fail_at(source_pos, "leading zeros are not allowed in decimal integers");
     }
     std::string parse_text = cleaned;
-    if (!parse_text.empty() and parse_text[0] == '+') {
+    if (not parse_text.empty() and parse_text[0] == '+') {
         parse_text.erase(parse_text.begin());
     }
     std::int64_t value = 0;
@@ -643,7 +644,7 @@ private:
         return TomlValue{std::move(table)};
     }
 
-    auto assign_dotted(TomlTable& table, const std::vector<std::string>& path, TomlValue value) -> void {
+    auto assign_dotted(TomlTable& table, std::span<const std::string> path, TomlValue value) -> void {
         TomlTable* node = &table;
         for (std::size_t i = 0; i + 1 < path.size(); ++i) {
             auto iterator = node->find(path[i]);
@@ -672,7 +673,7 @@ private:
         node->emplace(path.back(), std::move(value));
     }
 
-    auto resolve_parent(TomlTable& root, const std::vector<std::string>& path) -> TomlTable& {
+    auto resolve_parent(TomlTable& root, std::span<const std::string> path) -> TomlTable& {
         TomlTable* node = &root;
         for (std::size_t i = 0; i + 1 < path.size(); ++i) {
             auto iterator = node->find(path[i]);
@@ -698,11 +699,11 @@ private:
         return *node;
     }
 
-    auto open_table(TomlTable& root, const std::vector<std::string>& path) -> TomlTable* {
+    auto open_table(TomlTable& root, std::span<const std::string> path) -> TomlTable* {
         TomlTable& parent = resolve_parent(root, path);
         std::string joined;
         for (const std::string& segment : path) {
-            if (!joined.empty()) {
+            if (not joined.empty()) {
                 joined.push_back('.');
             }
             joined += segment;
@@ -725,7 +726,7 @@ private:
         return table;
     }
 
-    auto open_array_table(TomlTable& root, const std::vector<std::string>& path) -> TomlTable* {
+    auto open_array_table(TomlTable& root, std::span<const std::string> path) -> TomlTable* {
         TomlTable& parent = resolve_parent(root, path);
         auto iterator = parent.find(path.back());
         if (iterator == parent.end()) {
@@ -760,4 +761,4 @@ auto parse_toml(std::string_view text) -> std::expected<TomlTable, TomlParseErro
     }
 }
 
-} // namespace clubmoss::cli
+}

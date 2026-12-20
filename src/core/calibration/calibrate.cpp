@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -48,7 +49,7 @@ struct KeyExtrema {
 
 auto key_extremal_layout(
     const LayoutPlan& plan,
-    const std::array<fp, 128>& frequencies,
+    std::span<const fp> frequencies,
     const MetricParameters& metric,
     bool for_minimum
 ) -> Layout {
@@ -386,4 +387,4 @@ auto calibrate(const Problem& problem) -> std::expected<Calibration, CoreError> 
     return calibration;
 }
 
-} // namespace clubmoss
+}
