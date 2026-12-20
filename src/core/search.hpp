@@ -19,10 +19,10 @@ inline constexpr fp DEFAULT_FLAW_PENALTY = 0.01;
 
 /// Public CLI search request. Fields are plain values; every public entry validates before use.
 struct SearchParams {
-    std::uint64_t seed{0};
-    uz evaluation_budget{4800};
-    uz top_k{5};
-    fp flaw_penalty{0.01};
+    std::uint64_t seed{DEFAULT_SEED};
+    uz evaluation_budget{DEFAULT_EVALUATION_BUDGET};
+    uz top_k{DEFAULT_TOP_K};
+    fp flaw_penalty{DEFAULT_FLAW_PENALTY};
     std::optional<std::uint64_t> time_limit_ms{};
 };
 
