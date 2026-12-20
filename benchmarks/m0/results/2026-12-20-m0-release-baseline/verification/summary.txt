@@ -1,0 +1,33 @@
+M0 ticket 08 - pre-collection verification
+
+Worktree: D:\Projects\clubmoss\.worktrees\impl-08
+Branch: feat/08-performance-baseline
+Measured source commit: d7a629dc7123ffa8a268feab71d343130aece9824a0f918a260baa68262f9514
+Release build: clean (generated build/ and .xmake/ removed before configure)
+TEMP/TMP for build and tests: build\tmp
+
+Command                                                        Exit  Result
+xmake f -c -m release -y -v                                    0     release configured (xmake v3.1.1+HEAD.3ba37a0d4; MSVC 19.43.34808)
+xmake build -v -y                                              0     default targets built; build ok in 19.766s
+xmake build -v -y m0_stage_probe                               0     optional probe built; build ok in 3.875s
+xmake run unit_tests_core                                      0     doctest: 123 test cases passed, 0 failed; 39450 assertions passed
+xmake run e2e_tests_cli                                        0     doctest: 23 test cases passed, 0 failed; 6009 assertions passed
+python -m unittest discover -s benchmarks/m0 -p test_*.py -v   0     Python harness helper tests: 10 tests passed
+
+Logs in this directory:
+  unit_tests_core.log, e2e_tests_cli.log, benchmark_helper_tests.log
+  and the matching .exit.txt files.
+
+Default build outputs (the default build did not build the optional probe):
+  clubmoss.exe         583680 bytes  SHA-256 519e780a5cfe9e056b8841db81940d52f524808344d2424d12a681a1d76706be
+  clubmoss_core.lib   4215842 bytes
+  e2e_tests_cli.exe    936960 bytes
+  unit_tests_core.exe 1396224 bytes
+Optional probe output:
+  m0_stage_probe.exe   577024 bytes  SHA-256 a56b896d2ef09dfeeab6009f40dc04004cca911f8453cd717657d9c9687f240d
+
+Build flags observed in build-verbose.log for src\cli\main.cpp:
+  -c -nologo -MD -W3 -O2 -std:c++latest -Isrc /EHsc -DNDEBUG
+Compiler requested cxx26; xmake probe rejected -std:c++26 and selected -std:c++latest.
+
+These checks ran before the retained benchmark collection. Benchmark collection uses these same release/probe artifacts and does not rebuild them.

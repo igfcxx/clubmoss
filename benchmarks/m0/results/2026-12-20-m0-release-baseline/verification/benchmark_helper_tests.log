@@ -1,0 +1,15 @@
+test_benchmark_config_changes_only_engine_epoch_and_stagnation_limits (test_bench.ConfigAndFixtureTests.test_benchmark_config_changes_only_engine_epoch_and_stagnation_limits) ... ok
+test_feature_summary_checks_retained_occurrences_equal_entry_counts (test_bench.ConfigAndFixtureTests.test_feature_summary_checks_retained_occurrences_equal_entry_counts) ... ok
+test_paired_change_is_a_minus_b_over_a_in_percent (test_bench.PairedChangeTests.test_paired_change_is_a_minus_b_over_a_in_percent) ... ok
+test_even_sample_quantiles_interpolate_between_order_statistics (test_bench.QuantileTests.test_even_sample_quantiles_interpolate_between_order_statistics) ... ok
+test_summary_uses_r7_linear_quantiles_and_unscaled_mad (test_bench.QuantileTests.test_summary_uses_r7_linear_quantiles_and_unscaled_mad) ... ok
+test_cold_and_warm_use_disjoint_sample_ids (test_bench.ScheduleTests.test_cold_and_warm_use_disjoint_sample_ids) ... ok
+test_every_logical_pair_sees_both_orderings_across_rounds (test_bench.ScheduleTests.test_every_logical_pair_sees_both_orderings_across_rounds) ... ok
+test_schedule_has_five_rounds_of_five_adjacent_pairs_per_scenario (test_bench.ScheduleTests.test_schedule_has_five_rounds_of_five_adjacent_pairs_per_scenario) ... ok
+test_any_semantic_difference_changes_the_digest (test_bench.SemanticDigestTests.test_any_semantic_difference_changes_the_digest) ... ok
+test_only_input_paths_and_timings_are_excluded (test_bench.SemanticDigestTests.test_only_input_paths_and_timings_are_excluded) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
