@@ -117,46 +117,47 @@ auto append_number(std::ostream& out, bool& first, const char* key, T value) -> 
     out << '"' << key << "\":" << value;
 }
 
-auto print_result(
-    double arg_parse_ms,
-    double config_read_ms,
-    double features_read_ms,
-    double config_hash_ms,
-    double features_hash_ms,
-    double config_parse_ms,
-    double features_parse_ms,
-    double config_decode_ms,
-    double features_decode_ms,
-    double run_call_ms,
-    double report_build_ms,
-    double report_write_ms,
-    double probe_total_ms,
-    std::size_t config_bytes,
-    std::size_t features_bytes,
-    std::size_t report_bytes,
-    const RunStats& stats
-) -> void {
+struct ProbeMeasurements {
+    double arg_parse_ms{};
+    double config_read_ms{};
+    double features_read_ms{};
+    double config_hash_ms{};
+    double features_hash_ms{};
+    double config_parse_ms{};
+    double features_parse_ms{};
+    double config_decode_ms{};
+    double features_decode_ms{};
+    double run_call_ms{};
+    double report_build_ms{};
+    double report_write_ms{};
+    double probe_total_ms{};
+    std::size_t config_bytes{};
+    std::size_t features_bytes{};
+    std::size_t report_text_bytes{};
+};
+
+auto print_result(const ProbeMeasurements& measurements, const RunStats& stats) -> void {
     std::ostringstream out;
     out << std::setprecision(17);
     bool first = true;
     out << '{';
     append_number(out, first, "probe_schema", 1);
-    append_number(out, first, "arg_parse_ms", arg_parse_ms);
-    append_number(out, first, "config_read_ms", config_read_ms);
-    append_number(out, first, "features_read_ms", features_read_ms);
-    append_number(out, first, "config_hash_ms", config_hash_ms);
-    append_number(out, first, "features_hash_ms", features_hash_ms);
-    append_number(out, first, "config_parse_ms", config_parse_ms);
-    append_number(out, first, "features_parse_ms", features_parse_ms);
-    append_number(out, first, "config_decode_ms", config_decode_ms);
-    append_number(out, first, "features_decode_ms", features_decode_ms);
-    append_number(out, first, "run_call_ms", run_call_ms);
-    append_number(out, first, "report_build_ms", report_build_ms);
-    append_number(out, first, "report_write_ms", report_write_ms);
-    append_number(out, first, "probe_total_ms", probe_total_ms);
-    append_number(out, first, "config_bytes", config_bytes);
-    append_number(out, first, "features_bytes", features_bytes);
-    append_number(out, first, "report_text_bytes", report_bytes);
+    append_number(out, first, "arg_parse_ms", measurements.arg_parse_ms);
+    append_number(out, first, "config_read_ms", measurements.config_read_ms);
+    append_number(out, first, "features_read_ms", measurements.features_read_ms);
+    append_number(out, first, "config_hash_ms", measurements.config_hash_ms);
+    append_number(out, first, "features_hash_ms", measurements.features_hash_ms);
+    append_number(out, first, "config_parse_ms", measurements.config_parse_ms);
+    append_number(out, first, "features_parse_ms", measurements.features_parse_ms);
+    append_number(out, first, "config_decode_ms", measurements.config_decode_ms);
+    append_number(out, first, "features_decode_ms", measurements.features_decode_ms);
+    append_number(out, first, "run_call_ms", measurements.run_call_ms);
+    append_number(out, first, "report_build_ms", measurements.report_build_ms);
+    append_number(out, first, "report_write_ms", measurements.report_write_ms);
+    append_number(out, first, "probe_total_ms", measurements.probe_total_ms);
+    append_number(out, first, "config_bytes", measurements.config_bytes);
+    append_number(out, first, "features_bytes", measurements.features_bytes);
+    append_number(out, first, "report_text_bytes", measurements.report_text_bytes);
     append_number(out, first, "calibration_evaluations", stats.calibration_evaluations);
     append_number(out, first, "search_evaluations", stats.search_evaluations);
     if (not first) {
@@ -268,25 +269,25 @@ auto main(int argc, char** argv) -> int {
         }
         const ProbeClock::time_point probe_end = ProbeClock::now();
 
-        print_result(
-            positive_elapsed_ms(args_start, args_end),
-            positive_elapsed_ms(config_read_start, config_read_end),
-            positive_elapsed_ms(features_read_start, features_read_end),
-            positive_elapsed_ms(config_hash_start, config_hash_end),
-            positive_elapsed_ms(features_hash_start, features_hash_end),
-            positive_elapsed_ms(config_parse_start, config_parse_end),
-            positive_elapsed_ms(features_parse_start, features_parse_end),
-            positive_elapsed_ms(config_decode_start, config_decode_end),
-            positive_elapsed_ms(features_decode_start, features_decode_end),
-            positive_elapsed_ms(run_start, run_end),
-            positive_elapsed_ms(build_start, build_end),
-            positive_elapsed_ms(write_start, write_end),
-            positive_elapsed_ms(probe_start, probe_end),
-            config_text->size(),
-            features_text->size(),
-            document.text.size(),
-            result->stats()
-        );
+        const ProbeMeasurements measurements{
+            .arg_parse_ms = positive_elapsed_ms(args_start, args_end),
+            .config_read_ms = positive_elapsed_ms(config_read_start, config_read_end),
+            .features_read_ms = positive_elapsed_ms(features_read_start, features_read_end),
+            .config_hash_ms = positive_elapsed_ms(config_hash_start, config_hash_end),
+            .features_hash_ms = positive_elapsed_ms(features_hash_start, features_hash_end),
+            .config_parse_ms = positive_elapsed_ms(config_parse_start, config_parse_end),
+            .features_parse_ms = positive_elapsed_ms(features_parse_start, features_parse_end),
+            .config_decode_ms = positive_elapsed_ms(config_decode_start, config_decode_end),
+            .features_decode_ms = positive_elapsed_ms(features_decode_start, features_decode_end),
+            .run_call_ms = positive_elapsed_ms(run_start, run_end),
+            .report_build_ms = positive_elapsed_ms(build_start, build_end),
+            .report_write_ms = positive_elapsed_ms(write_start, write_end),
+            .probe_total_ms = positive_elapsed_ms(probe_start, probe_end),
+            .config_bytes = config_text->size(),
+            .features_bytes = features_text->size(),
+            .report_text_bytes = document.text.size(),
+        };
+        print_result(measurements, result->stats());
         return 0;
     } catch (const std::exception& exception) {
         std::cerr << "probe: internal-error: " << exception.what() << "\n";
