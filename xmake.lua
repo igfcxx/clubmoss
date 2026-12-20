@@ -52,8 +52,12 @@ target("unit_tests_core")
 
 target("e2e_tests_cli")
     set_kind("binary")
-    add_deps("clubmoss")
-    add_files("tests/e2e/cli/**.cpp")
+    add_deps("clubmoss", "clubmoss_core")
+    add_files(
+        "tests/e2e/cli/**.cpp",
+        "src/cli/io/toml.cpp",
+        "src/cli/io/decoders.cpp"
+    )
     add_includedirs("tests")
     add_packages("doctest")
     add_defines("DOCTEST_CONFIG_USE_STD_HEADERS")

@@ -35,6 +35,21 @@ inline auto executable_path() -> std::filesystem::path {
     return std::filesystem::path{std::wstring{buffer.data(), length}};
 }
 
+/// Workspace-local scratch root. The test sandbox may deny access to the system temp
+/// directory, so every process-local temporary file lives under the test binary's build tree.
+inline auto temp_root() -> const std::filesystem::path& {
+    static const std::filesystem::path root = [] {
+        const std::filesystem::path path = executable_path().parent_path() / L"e2e-tmp";
+        std::error_code error;
+        std::filesystem::create_directories(path, error);
+        if (error) {
+            throw std::runtime_error("cannot create the workspace-local test temp root");
+        }
+        return path;
+    }();
+    return root;
+}
+
 inline auto cli_executable() -> std::filesystem::path {
     return executable_path().parent_path() / L"clubmoss.exe";
 }
@@ -60,9 +75,13 @@ inline auto write_text_file(const std::filesystem::path& path, const std::string
 
 inline auto make_temp_directory() -> std::filesystem::path {
     static unsigned counter = 0;
-    const std::filesystem::path path = std::filesystem::temp_directory_path()
+    const std::filesystem::path path = temp_root()
         / ("clubmoss-e2e-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(counter++));
-    std::filesystem::create_directories(path);
+    std::error_code error;
+    std::filesystem::create_directories(path, error);
+    if (error) {
+        throw std::runtime_error("cannot create a test temp directory");
+    }
     return path;
 }
 
@@ -110,12 +129,9 @@ inline auto quote_windows_argument(const std::wstring_view argument) -> std::wst
 }
 
 inline auto create_capture_file(wchar_t (&path)[MAX_PATH]) -> HANDLE {
-    wchar_t temp_directory[MAX_PATH]{};
-    const DWORD directory_length = GetTempPathW(MAX_PATH, temp_directory);
-    if (directory_length == 0 or directory_length >= MAX_PATH) {
-        throw std::runtime_error("cannot resolve the temp directory");
-    }
-    if (GetTempFileNameW(temp_directory, L"clm", 0, path) == 0) {
+    const std::wstring directory = temp_root().wstring();
+    if (directory.size() >= MAX_PATH
+        or GetTempFileNameW(directory.c_str(), L"clm", 0, path) == 0) {
         throw std::runtime_error("cannot create a capture file");
     }
     const HANDLE handle = CreateFileW(
