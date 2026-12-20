@@ -1,23 +1,30 @@
 # Clubmoss
 
-石松：面向全拼的键盘布局优化工具。This branch implements ticket 01, the validated input boundary:
-a pure in-memory C++ core turns two decoded TOML inputs into a normalized `Problem`, and a small CLI
-reads the files, classifies failures, and prints their content identities.
+石松：面向全拼的键盘布局优化工具。The CLI runs the complete public core pipeline — validation,
+calibration, QWERTY baseline evaluation, population search, and candidate ranking — and writes a
+versioned TOML report that mirrors the `RunResult` returned by `clubmoss::run`.
 
 ## Current boundary
 
 - `clubmoss_core` is a pure static library. It does not read files, parse TOML, or write to standard
-  streams. Public entry points are `LayoutPlan::build`, `CorpusProfile::build`, `build_config`,
-  `validate_search_params`, and `build_problem`.
-- The CLI owns argument parsing, file reads, TOML decoding, SHA-256 file digests, diagnostics, and
-  exit codes. It does not reimplement layout, corpus, veto, or scoring rules.
-- Validation stops after a `Problem` is built. This milestone does not calibrate, evaluate, search,
-  or write a report. `--report` is accepted so the final invocation shape is stable, but the path
-  is not created or touched. Later tickets add calibration and the run/report path.
+  streams. The full-flow entry point is `run(RunRequest{features, config, params}, RunHooks)`, which
+  returns `std::expected<RunResult, CoreError>`. Lower-level public entry points such as
+  `build_problem`, calibration, evaluation, search, and ranking remain available to unit tests and
+  future adapters.
+- The CLI owns argument parsing, file reads, TOML decoding, UTF-8 path handling, SHA-256 file
+  digests, the wall-clock hook for an optional time limit, diagnostics, exit codes, report
+  serialization, and the atomic report writer. It invokes `run` exactly once and reports values from
+  `RunResult`; it does not recalculate scores, vetoes, rankings, archive counts, or calibration.
+- A successful run writes only the report: standard output and standard error stay empty. Invalid
+  input, invalid search parameters, a rejected baseline, a calibration mismatch, an unwritable
+  report destination, and unexpected exceptions all exit non-zero with a stable diagnostic category
+  and no new success report.
 
 ## Requirements and build
 
-- Windows 10+ (the end-to-end test driver uses Win32 process APIs), a C++26 compiler, and Xmake.
+- Windows 10+ for the checked-in end-to-end driver (it uses Win32 process APIs), a C++26 compiler,
+  and Xmake. The atomic report writer also has a POSIX fallback, but the end-to-end suite currently
+  exercises the Windows implementation only.
 - The first configuration downloads doctest 2.4.12 from GitHub. `xmake.lua` pins the source hash
   and installs its single header directly, without a CMake or Ninja step.
 
@@ -29,34 +36,34 @@ xmake build
 xmake run unit_tests_core
 xmake run e2e_tests_cli
 xmake run clubmoss -- --help
-xmake run clubmoss -- --config examples/minimal/config.toml --features examples/minimal/features.toml
+xmake run clubmoss -- --config examples/minimal/config.toml --features examples/minimal/features.toml --report build/report.toml
 ```
 
 Use `xmake f -c -m release -y` for a release build. Targets are:
 
 | Target | Kind | Purpose |
 |---|---|---|
-| `clubmoss_core` | static library | Validated domain values, canonical domain identity |
-| `clubmoss` | executable | TOML input, CLI options, validation summary |
+| `clubmoss_core` | static library | Validated domain, calibration, evaluation, search, ranking, and `run` |
+| `clubmoss` | executable | Argument parsing, TOML inputs, core run invocation, versioned report writer |
 | `unit_tests_core` | doctest executable | Core module tests |
-| `e2e_tests_cli` | doctest executable | Black-box CLI tests |
+| `e2e_tests_cli` | doctest executable | Black-box CLI tests and report oracle checks |
 
 ## Command line
 
 ```text
-clubmoss --config <path> --features <path> [options]
+clubmoss --config <path> --features <path> --report <path> [options]
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--config <path>` | required | Configuration TOML |
 | `--features <path>` | required | Bilingual features TOML |
-| `--report <path>` | none | Reserved report path; accepted but not written in ticket 01 |
+| `--report <path>` | required | Report TOML destination, written atomically after a successful run |
 | `--seed <uint64>` | `0` | Search seed |
 | `--budget <uint64>` | `4800` | Evaluation budget |
 | `--top-k <uint64>` | `5` | Requested number of feasible layouts |
 | `--flaw-penalty <real>` | `0.01` | Search veto penalty |
-| `--time-limit-ms <uint64>` | unlimited | Optional wall-clock limit |
+| `--time-limit-ms <uint64>` | unlimited | Optional wall-clock limit in milliseconds |
 | `-h`, `--help` | | Print help and exit 0 |
 
 Both `--option value` and `--option=value` are accepted. A standalone `--` is accepted and ignored
@@ -64,38 +71,268 @@ so `xmake run clubmoss -- ...` forwards the remaining options unchanged. The pub
 defaults are visible in `--help`. Engine settings are **not** CLI options; they come only from
 `[engine]` in the configuration file and have no defaults.
 
-On a valid input the CLI prints:
+The same invocation is a failure when any required option is missing: in particular `--report` is
+not optional. There is no separate validation-only command and no implicit report destination.
 
-```text
-validation: ok
-config_sha256: <64 lowercase hex digits>
-features_sha256: <64 lowercase hex digits>
-calibration_domain_id: <64 lowercase hex digits>
-```
+### Exit status and diagnostics
 
-The two `*_sha256` values are SHA-256 digests of the raw file bytes. They are input identities, not
-the canonical calibration domain identity. Nothing else is printed to standard output.
-
-Failures exit with code 1 and print one diagnostic to standard error of the form
-`error: <category>: <detail>`. The category token and the leading `error: <category>:` shape are
-stable CLI outputs; detail text is for humans. Categories are:
+- **Exit 0**: the core run completed and the report was written. This includes a valid run with
+  zero feasible candidates and a run with fewer than the requested K feasible candidates. Standard
+  output and standard error are both empty.
+- **Exit 1**: any failure. Standard output is empty and standard error contains one diagnostic of
+  the form `error: <category>: <detail>`. The category token and the leading
+  `error: <category>:` shape are stable; detail text is for humans and includes field paths,
+  TOML positions, or operating-system error codes where available.
 
 | Category | Source |
 |---|---|
-| `invalid-arguments` | Missing/unknown CLI option or missing option value |
-| `input-unreadable` | Config/features file cannot be opened or read |
-| `toml-syntax` | Malformed or duplicate-key TOML |
-| `field-shape` | Missing/unknown field, wrong type or wrong array size or `format_version` |
+| `invalid-arguments` | Missing/unknown CLI option, missing option value, or missing required option |
 | `invalid-search-params` | Malformed search option or a rejected public search value |
+| `input-unreadable` | Config/features file cannot be opened or read |
+| `toml-syntax` | Malformed or duplicate-key TOML, with file and line/column in the detail |
+| `field-shape` | Missing/unknown field, wrong type, wrong array size, or unsupported `format_version` |
 | `invalid-features` | Core feature validation failure |
 | `invalid-config` | Core layout/metric/limits/weights/engine validation failure |
-| `invalid-baseline` | A legal layout, but the configured constraints reject QWERTY |
-| `internal-error` | Unexpected internal failure |
+| `invalid-baseline` | A legal layout plan whose constraints reject QWERTY |
+| `invalid-layout` | A core layout-domain failure reported with that core category |
+| `calibration-mismatch` | Core calibration domain or range failure |
+| `report-unwritable` | Report destination directory/file problem, temp-file write or flush failure, or atomic replace failure; the detail includes the path and OS error where available |
+| `internal-error` | Unexpected internal failure, including an unexpected exception |
 
 Core categories use their own stable tokens from `to_string(CoreErrorCategory)`; core detail codes
-(for example `out_of_range`, `invalid_count`, `baseline_rejected`) are snake_case. Structured
-`CoreError` values contain context and codes only, never user-facing prose. Failure never writes a
-success report; at this milestone no code path writes a report at all.
+(for example `out_of_range`, `invalid_count`, `baseline_rejected`) are snake_case. A failure
+never creates or truncates the destination report: the report is fully written to a unique temp
+file in the destination directory, flushed, closed, and only then atomically replaces the
+destination. A failed replace leaves an existing valid report byte-for-byte unchanged and removes
+the temp file; input and argument failures do not create any report or temp file.
+
+## TOML report (`format_version = 1`)
+
+The report is TOML 1.0 with no comments. Top-level `format_version = 1` comes first, followed by
+the sections below in exactly this order. Within each table, scalar fields are emitted in the
+order listed. Inline tables (layout descriptors and veto entries) use the field order shown.
+Repeated `[[calibration.slots]]` entries use indices 0–5 in canonical slot order; repeated
+`[[candidates]]` entries use the order of `RunResult::ranked_candidates()`.
+
+### `[inputs]`
+
+| Field | Value |
+|---|---|
+| `config_path` | Config path exactly as supplied on the command line (UTF-8 on Windows) |
+| `config_sha256` | SHA-256 of the raw config file bytes, 64 lowercase hex digits |
+| `features_path` | Features path exactly as supplied on the command line |
+| `features_sha256` | SHA-256 of the raw features file bytes, 64 lowercase hex digits |
+
+The digests are input identities, not the calibration domain identity. Two TOML files with the
+same decoded content but different bytes have different input digests and reports differ in these
+identity fields; the rest of the report is identical apart from timings.
+
+### `[search]`
+
+| Field (in order) | Value |
+|---|---|
+| `seed`, `seed_source` | Effective seed and where it came from |
+| `evaluation_budget`, `evaluation_budget_source` | Effective main-search evaluation budget and its source |
+| `top_k`, `top_k_source` | Effective requested K and its source |
+| `flaw_penalty`, `flaw_penalty_source` | Effective flaw penalty and its source |
+| `time_limit_ms`, `time_limit_ms_source` | Effective limit in milliseconds, or `0` for unlimited, and its source |
+
+Each source is `"default"` when the option was omitted or `"command-line"` when the option was
+present on the command line, even if the supplied value equals the default. `time_limit_ms = 0`
+means unlimited because a supplied time limit must be positive. A `seed` in `0..INT64_MAX` is a
+TOML integer; larger `uint64` seeds are emitted as TOML decimal strings so the complete range is
+preserved without overflowing TOML's signed 64-bit integers. Consumers of `seed` should accept
+either representation.
+
+A supplied `--time-limit-ms` is wired to `RunHooks::monotonic_clock_ms` using a steady clock in
+milliseconds. The CLI does not supply progress or cancellation hooks.
+
+### `[summary]`
+
+| Field (in order) | Value |
+|---|---|
+| `stop_reason` | One of `budget_exhausted`, `epoch_stagnation`, `restart_stagnation`, `search_space_exhausted`, `time_limit_exceeded`, `cancelled` |
+| `requested_k` | Effective requested K from `[search].top_k` |
+| `feasible_count` | Actual number of returned feasible candidates |
+| `epochs` | Completed search epochs from `SearchSummary` |
+| `restarts` | Search restarts from `SearchSummary` |
+| `archive_inserted_count` | Archive insertions |
+| `archive_duplicate_count` | Archive duplicates |
+| `archive_evicted_count` | Archive evictions |
+| `archive_truncated` | Archive truncation flag, `true` or `false` |
+| `best_loss` | Present only when `SearchSummary::best_loss` has a value; omitted otherwise |
+
+`feasible_count` is the length of the actual ranked candidate list. It is never padded to
+`requested_k`: fewer than K feasible layouts reports only those found, and zero feasible layouts
+reports `feasible_count = 0`. When zero feasible candidates are returned there is no `candidates`
+key and no `[[candidates]]` section.
+
+### `[evaluations]`
+
+| Field | Value |
+|---|---|
+| `calibration` | Actual calibration evaluations from `RunStats`; equals `[calibration].evaluations_used` |
+| `search` | Actual main-search evaluations from `RunStats` |
+
+Main-search evaluations and archive accounting are related by
+`archive_inserted_count + archive_duplicate_count == search`.
+
+### `[timings]`
+
+| Field (in order) | Value |
+|---|---|
+| `validation_problem_ms` | `RunStats` validation/problem-construction duration |
+| `calibration_ms` | `RunStats` calibration duration |
+| `baseline_ms` | `RunStats` baseline evaluation duration |
+| `search_ms` | `RunStats` search-core duration |
+| `ranking_finalization_ms` | `RunStats` ranking/finalization duration |
+| `total_ms` | `RunStats` whole-run duration |
+| `cli_elapsed_ms` | CLI end-to-end elapsed time |
+
+All are non-negative milliseconds as TOML floats. The first six values are copied from
+`RunResult::stats()` and are observation-only. `cli_elapsed_ms` starts on entering the CLI command
+(before argument parsing) and is sampled after the complete report body, including the temp-file
+write and first flush, has finished. It therefore includes argument parsing, search-parameter
+validation, reading and decoding inputs, SHA-256 computation, the core run, report serialization,
+and temp-file creation/write/flush. It excludes formatting and writing the elapsed field itself,
+the second flush/close, and the final atomic rename. The field is reserved as a fixed-width,
+right-aligned 32-byte TOML float (three decimal places; scientific notation only as an extreme
+duration fallback) and patched in the temp file at the recorded byte offset before the atomic
+replace.
+
+Timing values are expected to differ between runs. They are excluded from the reproducibility
+comparison below.
+
+### `[config.layout]`
+
+- `fixed_keys`: array of inline tables `{ pos = <int>, val = "<key>" }`, in the normalized order
+  of `RunResult::config().layout().fixed_keys()` (ascending position).
+- `mutable_zones`: array of inline tables `{ positions = [<int>, ...], values = ["<key>", ...] }`,
+  in the normalized order of `RunResult::config().layout().zones()` (zones by minimum position;
+  positions ascending; values ASCII ascending).
+
+Positions are 0–29 in key-position order; values are one-character strings.
+
+### `[config.metric]`
+
+| Field | Shape and meaning |
+|---|---|
+| `key_costs` | 30 finite non-negative reals |
+| `coordinates` | 30 `[x, y]` finite-real pairs |
+| `fingers` | 30 integers 0–9: `left_pinky`=0, `left_ring`=1, `left_middle`=2, `left_index`=3, `left_thumb`=4, `right_thumb`=5, `right_index`=6, `right_middle`=7, `right_ring`=8, `right_pinky`=9 |
+| `finger_bases` | 10 `[x, y]` finite-real pairs, finger order 0–9 |
+| `pain_levels` | 30 rows of 30 integers in 0–4 |
+| `pain_costs` | 5 finite non-negative reals |
+
+These are the effective normalized metric parameters from `RunResult::config().metric()`.
+
+### `[config.limits]`
+
+In order: `finger_use_limits` (10 reals), `finger_mov_limits` (10 reals),
+`hand_use_imbalance_limit` (real), `hand_mov_imbalance_limit` (real),
+`allowed_pain_level` (integer 0–4), and `top_k_ngrams` (integer ≥ 1).
+
+### `[config.weights.chinese]` and `[config.weights.english]`
+
+Each has `key_cost`, `dis_cost`, and `seq_cost`, in that order, from the effective config.
+Chinese precedes English.
+
+### `[config.engine]`
+
+In order: `population_size`, `max_epochs`, `epoch_stagnation_limit`, `max_restarts`. All four are
+required inputs in the configuration file and have no hidden defaults.
+
+### `[calibration]`
+
+In order: `algorithm_version`, `numeric_policy_version`, `seed`, `evaluation_budget`,
+`evaluations_used`, `domain_id`, followed by six `[[calibration.slots]]` tables. The policy fields
+come from the public calibration constants: algorithm version `1`, numeric policy version `1`,
+seed `4849344642024428371` (`0x434C55424D4F5353`, ASCII `"CLUBMOSS"`), and evaluation budget
+`1024`. `domain_id` is 64 lowercase hex digits. `evaluations_used` is the actual total across all
+six slots and equals `[evaluations].calibration`.
+
+Each `[[calibration.slots]]` entry is emitted in canonical order — Chinese `key_cost`,
+`dis_cost`, `seq_cost`, then English `key_cost`, `dis_cost`, `seq_cost` — with fields in this
+order: `index` (0–5), `language` (`chinese` or `english`), `metric` (`key_cost`, `dis_cost`, or
+`seq_cost`), `basis` (`analytic`, `searched`, or `constant`), `min`, `max`, and
+`evaluations_used`.
+
+`evaluation_budget` in this section is the calibration policy's budget for each searched slot, not
+a cap on the total across slots. Analytic key-cost slots and constant ranges use zero evaluations;
+searched non-key slots use up to that per-slot budget, or enumerate a small layout space exactly.
+In the minimal example the four searched slots each use 1024 evaluations, so
+`evaluations_used` and `[evaluations].calibration` are 4096. `min` and `max` are the frozen bounds
+for the slot and `evaluations_used` there is that slot's actual count; the six slot counts sum to
+`[calibration].evaluations_used`.
+
+### `[baseline]` and `[[candidates]]`
+
+`[baseline]` is the QWERTY evaluation. Its fields, in order, are:
+
+| Field | Meaning |
+|---|---|
+| `layout` | 30 one-character strings in key-position order 0–29 (`layout[pos]` is the key at that position) |
+| `feasible` | Whether the layout has zero veto violations |
+| `total_score` | Total weighted score from `Evaluation` |
+| `violation_count` | Sum of the Chinese and English violation counts |
+| `rank` | Present only when the baseline is feasible; the joint rank assigned with candidates. Infeasible baselines have no rank key |
+
+After those fields come `[baseline.chinese]` and `[baseline.english]`, in that order. Each
+language block contains, in order:
+
+| Field | Shape and meaning |
+|---|---|
+| `raw_costs` | Three raw costs in metric order: `key_cost`, `dis_cost`, `seq_cost` |
+| `normalized` | Three Min-Max normalized values clamped to `[0, 1]` |
+| `unclamped` | Three pre-clamp normalized values |
+| `clamp_counts` | Three integers, each `0` or `1`: whether that metric was clamped |
+| `contributions` | Three weighted contributions (`weight * normalized`) |
+| `violation_count` | Number of triggered vetoes for this language; equals `vetoes` length |
+| `vetoes` | Array of inline veto tables, in `Evaluation` order; `[]` when none triggered |
+
+A veto inline table always begins `rule`, `actual`, `threshold`. `rule` is one of:
+
+| Rule token | Extra field |
+|---|---|
+| `finger_usage` | `finger = "<finger token>"` |
+| `hand_usage_imbalance` | none |
+| `finger_movement_share` | `finger = "<finger token>"` |
+| `hand_movement_imbalance` | none |
+| `ngram_pain` | `keys = ["<key>", ...]` with two or three keys |
+
+Finger tokens are `left_pinky`, `left_ring`, `left_middle`, `left_index`, `left_thumb`,
+`right_thumb`, `right_index`, `right_middle`, `right_ring`, `right_pinky`. `actual` and `threshold`
+are finite reals from the core's veto report; thresholds are exclusive. The baseline's
+`violation_count == 0` iff both language counts are zero, and `feasible == (violation_count == 0)`.
+`total_score` is the sum of the six contributions.
+
+Zero or more `[[candidates]]` tables follow the baseline, in the order returned by
+`RunResult::ranked_candidates()` (which is rank order). Each candidate has exactly the same field
+arrangement as `[baseline]` — `layout`, `feasible`, `total_score`, `violation_count`, `rank`, then
+`[candidates.chinese]` and `[candidates.english]` with the language fields above — except that
+`rank` is always present. Candidates are feasible, unique by layout, and their count equals
+`[summary].feasible_count`. The feasible baseline may appear in ranking with them through its
+`rank`, but it is never appended to the candidate list.
+
+### Number formatting and reproducibility
+
+- Floating-point fields are formatted with `std::to_chars` in general format at
+  `std::numeric_limits<double>::max_digits10` (17 significant digits), appending `.0` when the
+  token has no `.` or exponent. Negative zero is canonicalized to `0.0`. This round-trips every
+  finite double. Non-finite tokens, if a core observation ever produced one, use TOML's `nan`,
+  `inf`, or `-inf` spelling.
+- Strings are TOML basic strings with standard escapes for quote, backslash, and control bytes;
+  printable UTF-8 is emitted directly. Integers are decimal. Arrays and inline tables use a fixed
+  deterministic layout and trailing-comma-free scalar arrays; inline tables stay on one line.
+  There are no comments.
+- For the same input bytes, configuration, search options, and seed, repeated runs produce the
+  same report text except for the `[timings]` fields (`cli_elapsed_ms` always differs, and stage
+  durations are observations). Candidate order, scores, calibration values, counts, and stop reason
+  are identical. Tests compare full report text with timing lines removed. Input path/digest fields
+  also differ when the raw file identity differs; canonical-equivalent feature TOML files produce
+  identical reports after removing `[timings]` and the two feature identity lines.
+- A supplied time limit can make stopping depend on machine timing; that is the purpose of the
+  option. Reproducibility claims apply to runs with the same stopping outcome.
 
 ## Feature file
 
@@ -129,8 +366,8 @@ retained_occurrences = 1
 entries = [{ keys = ["H", "A", "O"], count = 1 }]
 ```
 
-`[english]` has the same four tables. Entries may also be written as `[[chinese.char_counts.entries]]`
-tables. Required fields are:
+`[english]` has the same four tables. Entries may also be written as
+`[[chinese.char_counts.entries]]` tables. Required fields are:
 
 - every table: `total_occurrences`, `retained_occurrences`, `entries`;
 - character entries: exactly `key`, `count`;
@@ -246,6 +483,29 @@ with trailing commas are accepted as an input-format convenience.
 
 ## Core API and identities
 
+The primary full-flow API is:
+
+```cpp
+clubmoss::RunRequest request{
+    .features = features, // decoded BilingualFeatures
+    .config = config,     // decoded ConfigDraft
+    .params = clubmoss::SearchParams{}, // public defaults
+};
+auto result = clubmoss::run(request, clubmoss::RunHooks{});
+// std::expected<RunResult, CoreError>
+```
+
+`run` validates and normalizes the problem, calibrates, evaluates the QWERTY baseline, performs
+the population search, and ranks the feasible candidate subset. It returns only a complete
+`RunResult`; failures propagate as `CoreError` with no partial result. `RunResult` exposes
+read-only `config()`, `params()`, `calibration()`, `baseline()`, `ranked_candidates()`, `search()`,
+and `stats()`. The CLI constructs its report solely from these accessors plus the raw input paths,
+raw-byte digests, option presence, and its own elapsed observation. `RunHooks` can carry an
+injected monotonic clock (used by the CLI only when a time limit is supplied), a progress callback,
+and a cancellation predicate; the CLI supplies only the clock.
+
+The lower-level public entry point for validation-only use remains:
+
 ```cpp
 auto problem = clubmoss::build_problem(features, config_draft);
 // std::expected<Problem, CoreError>
@@ -264,9 +524,7 @@ Validated values are immutable value types: their data is private and reachable 
 `BilingualCorpus::from_profiles`, `MetricTables::from_metric`, and `Problem::build` (also exposed
 as `build_problem`). In particular, `Config`, its nested values, `BilingualCorpus`, `MetricTables`,
 and `Problem` cannot be aggregate-initialized, default-constructed, or mutated through public
-fields. `BilingualCorpus::from_profiles` returns `std::expected<BilingualCorpus, CoreError>` and
-rejects profiles whose language labels do not match their Chinese and English slots. Read them with
-accessors:
+fields. Read them with accessors:
 
 ```cpp
 const clubmoss::Problem& problem = *result;
@@ -283,25 +541,41 @@ milestone's encoding version:
 | `CALIBRATION_ALGORITHM_VERSION` | `1` |
 | `NUMERIC_POLICY_VERSION` | `1` |
 | `CALIBRATION_SEED` | `0x434C55424D4F5353` (`"CLUBMOSS"`) |
-| `CALIBRATION_EVALUATION_BUDGET` | `1024` |
+| `CALIBRATION_EVALUATION_BUDGET` | `1024` per searched slot |
 
 `CALIBRATION_POLICY` bundles these values and is the default policy argument of
-`compute_calibration_domain_id`. A later calibration implementation must use the same policy and
-constants rather than private copies. The domain-ID encoding is a versioned canonical tagged
+`compute_calibration_domain_id`. The domain-ID encoding is a versioned canonical tagged
 little-endian SHA-256 of the normalized layout plan, both corpus profiles (keys, counts, totals),
 the metric parameters, and the calibration policy. Floating-point fields are hashed by their
 IEEE-754 bits after canonicalizing `-0.0` to `+0.0`. Metric weights, veto limits, engine settings,
 and CLI search parameters are deliberately excluded. Changing policy constants or the encoding
 requires a version update.
 
-## Tests and limits of this ticket
+## Tests and scope
 
 Unit tests cover layout validation ordering, feature, config, metric-table, search-parameter,
-problem construction, validated-model immutability, domain-ID sensitivity, and SHA-256 behavior.
-End-to-end tests invoke the built executable and
-cover help/defaults, valid identity output, unreadable input, TOML syntax, field shape, search
-parameter errors, feature/config errors, baseline rejection, and the absence of report writes.
+problem construction, validated-model immutability, calibration, evaluation, search, ranking, run
+composition, domain-ID sensitivity, and SHA-256 behavior.
 
-Not implemented in this ticket: frequency-based scoring, calibration range search, the population
-search, stopping/time-limit behavior, TOML report generation, and writing any report. Those belong
-to later delivery tickets and must build on the validated `Problem` and the policy above.
+End-to-end tests invoke the built `clubmoss` executable as a black box and cover: help and option
+defaults; every required option; unreadable input; TOML syntax and field shape; invalid search
+parameters, features, configuration, and baseline rejection; report destination failures including
+an atomic replace blocked by a locked existing report (the old report must remain byte-for-byte
+unchanged and no temp file may remain); complete report sections, stable order, and every
+prescribed field for the minimal bilingual example; effective search options and `default` versus
+`command-line` sources; a feasible QWERTY baseline with joint rank and ranked candidates; a valid
+run with zero feasible candidates; an enumerable space with fewer than K feasible layouts and only
+the actual candidates reported, with `search_space_exhausted`; a run with a supplied time limit;
+full-report reproducibility apart from timing fields; canonical-equivalent feature TOML input
+forms; UTF-8/Unicode input and report paths; the large-seed string representation; and a test-only
+in-process oracle that runs `clubmoss::run` on the same inputs and compares the report field by
+field with the public `RunResult` (excluding only stage durations measured in the separate CLI
+process).
+
+`examples/minimal` is a small synthetic bilingual fixture ("NI HAO"/"HELLO") used as a stable
+smoke-and-contract example, not a production tuning. A real bilingual feature sample end-to-end
+run and performance evidence are follow-up ticket 08 scope; the report format and `run` pipeline
+here are the interface they use. The CLI has no cancellation or progress option, so the `cancelled`
+stop-reason token is part of the stable mapping but is not reachable through this CLI. A
+black-box trigger for the `internal-error` catch-all is intentionally not part of the test suite;
+unexpected exceptions and report-document invariant failures use that category.
