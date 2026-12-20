@@ -251,6 +251,26 @@ TEST_SUITE("evaluation") {
         CHECK_FALSE(within_tolerance(1.0, 1.0 + 1e-6));
     }
 
+    TEST_CASE("evaluate accepts the frozen calibration produced by calibrate for the same problem") {
+        const Problem problem = evaluation_problem();
+        const auto calibration = calibrate(problem);
+        REQUIRE(calibration.has_value());
+        CHECK_EQ(calibration->domain_id, problem.calibration_domain_id());
+        const auto result = evaluate(problem, *calibration, Layout::qwerty());
+        REQUIRE(result.has_value());
+        fp contribution_sum = 0.0;
+        for (uz index = 0; index < METRIC_SLOT_COUNT; ++index) {
+            const NormalizedValue& normalized = result->normalized[index];
+            CHECK_GE(normalized.normalized, 0.0);
+            CHECK_LE(normalized.normalized, 1.0);
+            CHECK_LE(normalized.clamp_count, 1uz);
+            contribution_sum += result->contributions[index];
+        }
+        CHECK_EQ(result->total_score, contribution_sum);
+        CHECK_EQ(result->violation_count, 0uz);
+        CHECK(result->feasible);
+    }
+
     TEST_CASE("evaluation rejects calibration from another domain before checking the layout") {
         const Problem problem = evaluation_problem();
         ConfigDraft other_config = evaluation_config();
@@ -468,6 +488,28 @@ TEST_SUITE("evaluation") {
             CHECK_EQ(evaluation.total_score, doctest::Approx(0.7375));
         }
 
+        SUBCASE("beyond the limit reports finger actual and threshold in the English report") {
+            ConfigDraft config = evaluation_config();
+            config.limits.finger_use_limits[std::to_underlying(Finger::RightMiddle)] =
+                std::nextafter(1.0, 0.0);
+            const auto problem = build_problem(evaluation_features(), config);
+            REQUIRE(problem.has_value());
+            const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
+            REQUIRE(result.has_value());
+            const Evaluation& evaluation = *result;
+            CHECK_FALSE(evaluation.feasible);
+            CHECK_EQ(evaluation.violation_count, 1uz);
+            CHECK_EQ(evaluation.vetoes[0].violations.size(), 0uz);
+            REQUIRE_EQ(evaluation.vetoes[1].violations.size(), 1uz);
+            const VetoViolation& violation = evaluation.vetoes[1].violations.front();
+            CHECK_EQ(violation.rule, VetoRule::FingerUsage);
+            REQUIRE(violation.finger.has_value());
+            CHECK_EQ(*violation.finger, Finger::RightMiddle);
+            CHECK(violation.keys.empty());
+            CHECK_EQ(violation.actual, doctest::Approx(1.0));
+            CHECK_EQ(violation.threshold, config.limits.finger_use_limits[std::to_underlying(Finger::RightMiddle)]);
+        }
+
         SUBCASE("thumbs never trigger usage or movement-share vetoes") {
             ConfigDraft config = evaluation_config();
             config.metric.fingers[10] = std::to_underlying(Finger::LeftThumb);
@@ -561,6 +603,28 @@ TEST_SUITE("evaluation") {
             CHECK(violation.keys.empty());
             CHECK_EQ(violation.actual, doctest::Approx(0.625));
             CHECK_EQ(violation.threshold, config.limits.finger_mov_limits[std::to_underlying(Finger::LeftIndex)]);
+        }
+
+        SUBCASE("an English movement share beyond the limit is reported in the English report") {
+            ConfigDraft config = evaluation_config();
+            config.limits.finger_mov_limits[std::to_underlying(Finger::RightMiddle)] =
+                std::nextafter(1.0, 0.0);
+            const auto problem = build_problem(evaluation_features(), config);
+            REQUIRE(problem.has_value());
+            const auto result = evaluate(*problem, evaluation_calibration(*problem), Layout::qwerty());
+            REQUIRE(result.has_value());
+            const Evaluation& evaluation = *result;
+            CHECK_FALSE(evaluation.feasible);
+            CHECK_EQ(evaluation.violation_count, 1uz);
+            CHECK_EQ(evaluation.vetoes[0].violations.size(), 0uz);
+            REQUIRE_EQ(evaluation.vetoes[1].violations.size(), 1uz);
+            const VetoViolation& violation = evaluation.vetoes[1].violations.front();
+            CHECK_EQ(violation.rule, VetoRule::FingerMovementShare);
+            REQUIRE(violation.finger.has_value());
+            CHECK_EQ(*violation.finger, Finger::RightMiddle);
+            CHECK(violation.keys.empty());
+            CHECK_EQ(violation.actual, doctest::Approx(1.0));
+            CHECK_EQ(violation.threshold, config.limits.finger_mov_limits[std::to_underlying(Finger::RightMiddle)]);
         }
 
         SUBCASE("zero total movement skips both movement-share checks") {
@@ -731,11 +795,13 @@ TEST_SUITE("evaluation") {
         REQUIRE(ordered_evaluation.has_value());
 
         BilingualFeatures reversed_features = topk_features();
-        std::reverse(reversed_features.chinese.char_counts.entries.begin(), reversed_features.chinese.char_counts.entries.end());
-        std::reverse(reversed_features.chinese.pair_counts.entries.begin(), reversed_features.chinese.pair_counts.entries.end());
-        std::reverse(reversed_features.chinese.bigram_counts.entries.begin(), reversed_features.chinese.bigram_counts.entries.end());
-        std::reverse(reversed_features.chinese.trigram_counts.entries.begin(), reversed_features.chinese.trigram_counts.entries.end());
-        std::reverse(reversed_features.english.bigram_counts.entries.begin(), reversed_features.english.bigram_counts.entries.end());
+        ProfileDraft& chinese = reversed_features.chinese;
+        std::reverse(chinese.char_counts.entries.begin(), chinese.char_counts.entries.end());
+        std::reverse(chinese.pair_counts.entries.begin(), chinese.pair_counts.entries.end());
+        std::reverse(chinese.bigram_counts.entries.begin(), chinese.bigram_counts.entries.end());
+        std::reverse(chinese.trigram_counts.entries.begin(), chinese.trigram_counts.entries.end());
+        ProfileDraft& english = reversed_features.english;
+        std::reverse(english.bigram_counts.entries.begin(), english.bigram_counts.entries.end());
         const auto reversed_problem = build_problem(reversed_features, topk_config());
         REQUIRE(reversed_problem.has_value());
         CHECK_EQ(reversed_problem->calibration_domain_id(), ordered_problem->calibration_domain_id());

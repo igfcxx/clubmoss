@@ -5,12 +5,12 @@
 #include <utility>
 #include <vector>
 
+#include "_test_fixture_helpers.hpp"
 #include "core/calibration.hpp"
 #include "core/config.hpp"
 #include "core/corpus.hpp"
 #include "core/problem.hpp"
 #include "core/types.hpp"
-#include "_test_fixture_helpers.hpp"
 
 namespace clubmoss::testing {
 
