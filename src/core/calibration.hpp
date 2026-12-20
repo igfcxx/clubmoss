@@ -1,12 +1,17 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <expected>
 #include <string>
 
 #include "core/digest.hpp"
+#include "core/errors.hpp"
 #include "core/types.hpp"
 
 namespace clubmoss {
+
+class Problem;
 
 inline constexpr std::uint32_t CALIBRATION_ALGORITHM_VERSION = 1;
 inline constexpr std::uint32_t NUMERIC_POLICY_VERSION = 1;
@@ -37,5 +42,46 @@ struct CalibrationDomainId {
     [[nodiscard]] auto to_hex() const -> std::string;
     auto operator==(const CalibrationDomainId&) const -> bool = default;
 };
+
+/// How a frozen metric range was established.
+enum class RangeBasis : std::uint8_t {
+    Analytic = 0,
+    Searched,
+    Constant,
+};
+
+/// Closed interval of raw costs. `Constant` holds exactly when `min == max`.
+struct MetricRange {
+    RangeBasis basis{RangeBasis::Analytic};
+    fp min{};
+    fp max{};
+
+    auto operator==(const MetricRange&) const -> bool = default;
+};
+
+/// One frozen metric slot with its own calibration evaluation count.
+struct CalibrationSlot {
+    MetricSlot slot{};
+    MetricRange range{};
+    uz evaluations_used{};
+
+    auto operator==(const CalibrationSlot&) const -> bool = default;
+};
+
+/// Frozen six-slot calibration bound to one problem identity.
+struct Calibration {
+    std::array<CalibrationSlot, METRIC_SLOT_COUNT> slots{};
+    uz evaluations_used{};
+    CalibrationDomainId domain_id{};
+
+    [[nodiscard]] constexpr auto at(const MetricSlot slot) const noexcept -> const CalibrationSlot& {
+        return slots[slot.index()];
+    }
+
+    auto operator==(const Calibration&) const -> bool = default;
+};
+
+/// Freezes all six raw-cost ranges for `problem` without touching search state or budgets.
+[[nodiscard]] auto calibrate(const Problem& problem) -> std::expected<Calibration, CoreError>;
 
 } // namespace clubmoss
