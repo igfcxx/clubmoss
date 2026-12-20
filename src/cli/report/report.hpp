@@ -49,4 +49,4 @@ struct ReportDocument {
     std::chrono::steady_clock::time_point start
 ) -> std::expected<void, CliError>;
 
-} // namespace clubmoss::cli
+}

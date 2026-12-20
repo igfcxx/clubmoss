@@ -86,4 +86,4 @@ auto compute_usage_totals(
     return totals;
 }
 
-} // namespace clubmoss
+}

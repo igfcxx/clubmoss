@@ -357,4 +357,4 @@ auto LayoutPlan::accepts(const Layout& layout) const -> bool {
     return not check(layout).has_value();
 }
 
-} // namespace clubmoss
+}

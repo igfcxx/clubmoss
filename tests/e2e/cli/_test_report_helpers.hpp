@@ -300,4 +300,4 @@ inline auto directory_names(const std::filesystem::path& directory) -> std::vect
     return names;
 }
 
-} // namespace clubmoss::testing
+}

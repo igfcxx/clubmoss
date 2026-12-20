@@ -270,4 +270,4 @@ inline auto check_archive_matches_direct_evaluation(
     }
 }
 
-} // namespace clubmoss::testing
+}

@@ -237,4 +237,4 @@ struct Coordinate {
     auto operator==(const Coordinate&) const -> bool = default;
 };
 
-} // namespace clubmoss
+}

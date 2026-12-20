@@ -309,4 +309,4 @@ auto evaluate(const Problem& problem, const Calibration& calibration, const Layo
     return evaluation;
 }
 
-} // namespace clubmoss
+}

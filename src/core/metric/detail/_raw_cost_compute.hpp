@@ -25,4 +25,4 @@ namespace clubmoss::detail {
     const Layout& layout
 ) noexcept -> fp;
 
-} // namespace clubmoss::detail
+}

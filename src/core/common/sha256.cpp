@@ -174,4 +174,4 @@ auto sha256(std::string_view text) -> Digest256 {
     return hasher.finish();
 }
 
-} // namespace clubmoss
+}

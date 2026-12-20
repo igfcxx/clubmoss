@@ -188,4 +188,4 @@ struct RunHooks {
     const RunHooks& hooks = RunHooks{}
 ) -> std::expected<SearchOutcome, CoreError>;
 
-} // namespace clubmoss
+}

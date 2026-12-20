@@ -125,4 +125,4 @@ private:
     const RunHooks& hooks = RunHooks{}
 ) -> std::expected<RunResult, CoreError>;
 
-} // namespace clubmoss
+}

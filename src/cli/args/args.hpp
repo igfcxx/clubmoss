@@ -39,4 +39,4 @@ struct ParsedArgs {
 
 [[nodiscard]] auto help_text() -> std::string_view;
 
-} // namespace clubmoss::cli
+}

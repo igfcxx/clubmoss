@@ -59,4 +59,4 @@ private:
     const CalibrationPolicy& policy = CALIBRATION_POLICY
 ) -> CalibrationDomainId;
 
-} // namespace clubmoss
+}

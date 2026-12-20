@@ -78,7 +78,7 @@ auto raw_seq_cost(
     return total;
 }
 
-} // namespace detail
+}
 
 auto compute_raw_costs(
     const Problem& problem,
@@ -98,4 +98,4 @@ auto compute_raw_costs(
     };
 }
 
-} // namespace clubmoss
+}

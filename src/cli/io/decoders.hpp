@@ -15,4 +15,4 @@ namespace clubmoss::cli {
 /// Strictly decodes the five configuration sections into raw drafts. No field has a hidden default.
 [[nodiscard]] auto decode_config(const TomlTable& document) -> std::expected<ConfigDraft, CliError>;
 
-} // namespace clubmoss::cli
+}

@@ -369,4 +369,4 @@ auto write_report_atomically(
     return write_file(destination, document, start);
 }
 
-} // namespace clubmoss::cli
+}

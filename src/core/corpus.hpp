@@ -198,4 +198,4 @@ private:
     CorpusProfile english_;
 };
 
-} // namespace clubmoss
+}

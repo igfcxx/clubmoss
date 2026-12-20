@@ -63,4 +63,4 @@ struct BaselineResult {
 [[nodiscard]] auto evaluate_baseline(const Problem& problem, const Calibration& calibration)
     -> std::expected<BaselineResult, CoreError>;
 
-} // namespace clubmoss
+}

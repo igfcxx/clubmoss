@@ -195,4 +195,4 @@ auto evaluate_baseline(const Problem& problem, const Calibration& calibration)
     };
 }
 
-} // namespace clubmoss
+}

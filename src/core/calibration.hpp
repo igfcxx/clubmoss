@@ -88,4 +88,4 @@ struct Calibration {
 /// Freezes all six raw-cost ranges for `problem` without touching search state or budgets.
 [[nodiscard]] auto calibrate(const Problem& problem) -> std::expected<Calibration, CoreError>;
 
-} // namespace clubmoss
+}

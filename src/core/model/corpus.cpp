@@ -710,4 +710,4 @@ auto BilingualCorpus::from_profiles(CorpusProfile chinese, CorpusProfile english
     return BilingualCorpus{std::move(chinese), std::move(english)};
 }
 
-} // namespace clubmoss
+}

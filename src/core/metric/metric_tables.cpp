@@ -72,4 +72,4 @@ auto MetricTables::pain_cost_of(PainLevel level) const noexcept -> fp {
     return pain_costs_[std::to_underlying(level)];
 }
 
-} // namespace clubmoss
+}

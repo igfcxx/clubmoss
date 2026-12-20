@@ -27,4 +27,4 @@ auto validate_search_params(const SearchParams& params) -> std::expected<void, C
     return {};
 }
 
-} // namespace clubmoss
+}

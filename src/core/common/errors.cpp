@@ -98,4 +98,4 @@ auto to_string(CoreErrorCode code) -> std::string_view {
     return "internal_invariant_violation";
 }
 
-} // namespace clubmoss
+}

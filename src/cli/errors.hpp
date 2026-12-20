@@ -15,4 +15,4 @@ struct CliError {
     return CliError{.category = std::move(category), .detail = std::move(detail)};
 }
 
-} // namespace clubmoss::cli
+}

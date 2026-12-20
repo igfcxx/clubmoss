@@ -236,4 +236,4 @@ inline auto run_cli(const std::vector<std::wstring>& arguments) -> CliResult {
     return result;
 }
 
-} // namespace clubmoss::testing
+}

@@ -66,4 +66,4 @@ struct UsageTotals {
     Language language
 ) -> std::expected<UsageTotals, CoreError>;
 
-} // namespace clubmoss
+}

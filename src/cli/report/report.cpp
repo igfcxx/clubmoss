@@ -635,4 +635,4 @@ auto build_report(const RunResult& result, const ReportContext& context) -> Repo
     return document;
 }
 
-} // namespace clubmoss::cli
+}

@@ -37,4 +37,4 @@ struct TomlParseError {
 /// inline tables, arrays, strings, integers, floats and booleans.
 [[nodiscard]] auto parse_toml(std::string_view text) -> std::expected<TomlTable, TomlParseError>;
 
-} // namespace clubmoss::cli
+}

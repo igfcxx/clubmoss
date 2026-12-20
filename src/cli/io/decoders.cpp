@@ -753,4 +753,4 @@ auto decode_config(const TomlTable& document) -> std::expected<ConfigDraft, CliE
     };
 }
 
-} // namespace clubmoss::cli
+}

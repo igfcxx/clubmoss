@@ -16,4 +16,4 @@ inline constexpr fp NUMERIC_REL_TOL = 1e-9;
     return std::abs(a - b) <= NUMERIC_ABS_TOL + NUMERIC_REL_TOL * std::max(std::abs(a), std::abs(b));
 }
 
-} // namespace clubmoss
+}

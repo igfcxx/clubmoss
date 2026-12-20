@@ -146,4 +146,4 @@ inline auto evaluation_calibration(const Problem& problem) -> Calibration {
     return calibration;
 }
 
-} // namespace clubmoss::testing
+}

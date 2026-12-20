@@ -538,4 +538,4 @@ auto search(
     return outcome;
 }
 
-} // namespace clubmoss
+}

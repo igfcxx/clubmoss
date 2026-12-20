@@ -269,4 +269,4 @@ private:
     std::array<fp, PAIN_LEVEL_COUNT> pain_costs_{};
 };
 
-} // namespace clubmoss
+}

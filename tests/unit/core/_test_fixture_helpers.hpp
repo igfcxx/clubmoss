@@ -187,4 +187,4 @@ inline auto valid_config_draft() -> ConfigDraft {
     return config;
 }
 
-} // namespace clubmoss::testing
+}

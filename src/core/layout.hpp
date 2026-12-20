@@ -134,4 +134,4 @@ constexpr auto Layout::qwerty() noexcept -> Layout {
     };
 }
 
-} // namespace clubmoss
+}

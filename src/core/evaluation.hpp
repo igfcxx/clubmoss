@@ -119,4 +119,4 @@ struct Evaluation {
 [[nodiscard]] auto evaluate(const Problem& problem, const Calibration& calibration, const Layout& layout)
     -> std::expected<Evaluation, CoreError>;
 
-} // namespace clubmoss
+}

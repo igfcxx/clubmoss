@@ -27,4 +27,4 @@ namespace clubmoss::detail {
     };
 }
 
-} // namespace clubmoss::detail
+}

@@ -37,4 +37,4 @@ private:
 [[nodiscard]] auto sha256(std::span<const std::uint8_t> bytes) -> Digest256;
 [[nodiscard]] auto sha256(std::string_view text) -> Digest256;
 
-} // namespace clubmoss
+}

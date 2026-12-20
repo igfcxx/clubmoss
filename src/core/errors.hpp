@@ -84,4 +84,4 @@ struct CoreError {
 [[nodiscard]] auto to_string(CoreErrorCategory category) -> std::string_view;
 [[nodiscard]] auto to_string(CoreErrorCode code) -> std::string_view;
 
-} // namespace clubmoss
+}
