@@ -78,7 +78,7 @@ auto parse_args(int argc, char** argv) -> std::expected<ParsedArgs, CliError> {
             continue;
         }
         if (argument.size() < 2 or argument.substr(0, 2) != "--") {
-            if (!argument.empty() and argument.front() == '-') {
+            if (not argument.empty() and argument.front() == '-') {
                 return std::unexpected(invalid_arguments("unknown option '" + std::string{argument} + "'"));
             }
             return std::unexpected(invalid_arguments("unexpected argument '" + std::string{argument} + "'"));
@@ -198,4 +198,4 @@ auto help_text() -> std::string_view {
            "report; standard output stays empty.\n";
 }
 
-} // namespace clubmoss::cli
+}

@@ -997,7 +997,7 @@ TEST_SUITE("evaluation") {
         CHECK_EQ(chinese.left_movement, doctest::Approx(0.625));
         CHECK_EQ(chinese.right_movement, doctest::Approx(0.375));
         for (uz finger = 0; finger < FINGER_COUNT; ++finger) {
-            if (finger != std::to_underlying(Finger::LeftIndex) && finger != std::to_underlying(Finger::RightIndex)) {
+            if (finger != std::to_underlying(Finger::LeftIndex) and finger != std::to_underlying(Finger::RightIndex)) {
                 CHECK_EQ(chinese.finger_usage[finger], 0.0);
                 CHECK_EQ(chinese.finger_movement[finger], 0.0);
             }
