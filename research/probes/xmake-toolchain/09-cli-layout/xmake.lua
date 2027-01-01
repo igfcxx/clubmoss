@@ -1,0 +1,41 @@
+set_project("probe_cli_layout")
+set_languages("cxx26")
+add_rules("mode.debug", "mode.release")
+
+package("doctest")
+    set_kind("library", {headeronly = true})
+    set_homepage("https://github.com/doctest/doctest")
+    set_description("The fastest feature-rich C++11/14/17/20 single-header testing framework")
+    set_license("MIT")
+
+    add_urls("https://github.com/doctest/doctest/archive/refs/tags/$(version).tar.gz")
+    add_versions("2.4.12", "73381c7aa4dee704bd935609668cf41880ea7f19fa0504a200e13b74999c2d70")
+
+    on_install(function (package)
+        os.mkdir(path.join(package:installdir("include"), "doctest"))
+        os.cp("doctest/doctest.h", path.join(package:installdir("include"), "doctest", "doctest.h"))
+        os.cp("doctest/doctest.h", path.join(package:installdir("include"), "doctest.h"))
+    end)
+package_end()
+
+add_requires("doctest 2.4.12")
+
+target("probe_cli_support")
+    set_kind("static")
+    add_files("src/cli_support/*.cppm", {public = true})
+
+target("probe_cli")
+    set_kind("binary")
+    add_deps("probe_cli_support")
+    add_files("src/cli/main.cpp")
+    set_rundir("$(projectdir)")
+
+target("probe_cli_e2e")
+    set_kind("binary")
+    add_deps("probe_cli", "probe_cli_support")
+    add_files("tests/e2e/*.cpp")
+    add_packages("doctest")
+    add_defines("DOCTEST_CONFIG_USE_STD_HEADERS")
+    add_ldflags("-Wl,--allow-multiple-definition")
+    set_group("tests/e2e")
+    set_rundir("$(projectdir)")
